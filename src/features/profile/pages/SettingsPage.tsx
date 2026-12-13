@@ -3,6 +3,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { colors } from "../../../shared/constants/colors";
 import { fonts } from "../../../shared/constants/fonts";
+import { LeafPattern } from "../../../shared/components/common/LeafPattern";
 
 // Data dummy, nanti diganti dari tabel profiles
 const PROFILE = { nama: "Nama", email: "Email", hp: "Handphone" };
@@ -19,45 +20,50 @@ interface SettingsPageProps {
 
 export default function SettingsPage({ onDelete }: SettingsPageProps) {
   return (
-    <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
-      <View style={styles.card}>
-        <View style={styles.avatar} />
-        <Text style={styles.name}>{PROFILE.nama}</Text>
-        <Text style={styles.meta}>{PROFILE.email}</Text>
-        <Text style={styles.meta}>{PROFILE.hp}</Text>
+    <View style={styles.screen}>
+      <LeafPattern opacity={0.25} />
 
-        <View style={styles.menu}>
-          {MENU.map((item) => (
-            <Pressable
-              key={item.label}
-              style={styles.menuItem}
-              accessibilityRole="button"
-            >
-              <Ionicons name={item.icon} size={24} color={colors.text} />
-              <Text style={styles.menuText}>{item.label}</Text>
-            </Pressable>
-          ))}
+      <ScrollView style={styles.scroll} contentContainerStyle={styles.content}>
+        <View style={styles.card}>
+          <View style={styles.avatar} />
+          <Text style={styles.name}>{PROFILE.nama}</Text>
+          <Text style={styles.meta}>{PROFILE.email}</Text>
+          <Text style={styles.meta}>{PROFILE.hp}</Text>
+
+          <View style={styles.menu}>
+            {MENU.map((item) => (
+              <Pressable
+                key={item.label}
+                style={styles.menuItem}
+                accessibilityRole="button"
+              >
+                <Ionicons name={item.icon} size={24} color={colors.text} />
+                <Text style={styles.menuText}>{item.label}</Text>
+              </Pressable>
+            ))}
+          </View>
+
+          <Pressable
+            style={styles.deleteButton}
+            onPress={onDelete}
+            accessibilityRole="button"
+          >
+            <Ionicons
+              name="person-remove-outline"
+              size={20}
+              color={colors.white}
+            />
+            <Text style={styles.deleteText}>HAPUS AKUN</Text>
+          </Pressable>
         </View>
-
-        <Pressable
-          style={styles.deleteButton}
-          onPress={onDelete}
-          accessibilityRole="button"
-        >
-          <Ionicons
-            name="person-remove-outline"
-            size={20}
-            color={colors.white}
-          />
-          <Text style={styles.deleteText}>HAPUS AKUN</Text>
-        </Pressable>
-      </View>
-    </ScrollView>
+      </ScrollView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
+  scroll: { flex: 1 },
   content: { padding: 16, paddingTop: 56 },
   card: {
     backgroundColor: colors.highlight,

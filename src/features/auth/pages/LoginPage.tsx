@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { colors } from "../../../shared/constants/colors";
 import { fonts } from "../../../shared/constants/fonts";
+import { LeafPattern } from "../../../shared/components/common/LeafPattern";
 
 interface LoginPageProps {
   onLogin?: () => void;
@@ -15,6 +16,8 @@ export default function LoginPage({ onLogin, onRegister }: LoginPageProps) {
 
   return (
     <View style={styles.screen}>
+      <LeafPattern />
+
       <View style={styles.card}>
         <Text style={styles.title}>Daftar</Text>
         <Text style={styles.subtitle}>Masukkan email dan password</Text>

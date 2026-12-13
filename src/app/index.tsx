@@ -30,7 +30,7 @@ const HEADER: Partial<Record<Screen, { title: string; back?: Screen }>> = {
 const NAV_SCREENS: Screen[] = ["home", "plan", "tambah"];
 
 export default function Index() {
-  const [screen, setScreen] = useState<Screen>("home");
+  const [screen, setScreen] = useState<Screen>("login");
   const header = HEADER[screen];
   const showNav = NAV_SCREENS.includes(screen);
   const navKey: NavKey =
