@@ -3,73 +3,53 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { colors } from "../../constants/colors";
+import { fonts } from "../../constants/fonts";
 
 interface AppHeaderProps {
-  onMenuPress?: () => void;
-  onNotificationPress?: () => void;
+  title: string;
+  onBack?: () => void;
 }
 
-export function AppHeader({
-  onMenuPress,
-  onNotificationPress,
-}: AppHeaderProps) {
+export function AppHeader({ title, onBack }: AppHeaderProps) {
   const insets = useSafeAreaInsets();
-
   return (
     <View style={[styles.root, { paddingTop: insets.top }]}>
       <View style={styles.row}>
-        <Pressable
-          onPress={onMenuPress}
-          style={styles.iconButton}
-          accessibilityRole="button"
-          accessibilityLabel="Menu"
-          hitSlop={8}
+        {onBack ? (
+          <Pressable
+            onPress={onBack}
+            style={styles.back}
+            accessibilityRole="button"
+            accessibilityLabel="Kembali"
+            hitSlop={8}
+          >
+            <Ionicons name="arrow-back" size={24} color={colors.text} />
+          </Pressable>
+        ) : null}
+        <Text
+          style={[styles.title, { textAlign: onBack ? "left" : "center" }]}
+          numberOfLines={1}
         >
-          <Ionicons name="menu" size={26} color={colors.accent} />
-        </Pressable>
-
-        <Text style={styles.title}>PULAPADEE</Text>
-
-        <Pressable
-          onPress={onNotificationPress}
-          style={styles.iconButton}
-          accessibilityRole="button"
-          accessibilityLabel="Notifikasi"
-          hitSlop={8}
-        >
-          <Ionicons
-            name="notifications-outline"
-            size={22}
-            color={colors.accent}
-          />
-        </Pressable>
+          {title}
+        </Text>
       </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  root: {
-    backgroundColor: colors.primary,
-  },
+  root: { backgroundColor: colors.primary },
   row: {
-    height: 64,
-    paddingHorizontal: 16,
+    height: 60,
+    paddingHorizontal: 12,
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "space-between",
   },
-  iconButton: {
-    width: 44,
-    height: 44,
-    alignItems: "center",
-    justifyContent: "center",
-    borderRadius: 8,
-  },
+  back: { width: 40, height: 40, justifyContent: "center" },
   title: {
-    color: colors.accent,
-    fontSize: 18,
-    fontWeight: "700",
-    letterSpacing: -0.45,
+    flex: 1,
+    fontFamily: fonts.display,
+    fontSize: 22,
+    color: colors.text,
   },
 });

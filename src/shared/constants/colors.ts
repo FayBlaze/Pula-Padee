@@ -16,4 +16,7 @@ export const colors = {
   taskIdleText: "#487b64",
   muted: "#414844",
   mutedLight: "#717973",
+  highlight: "#E5EDCE",
+  dark: "#355A1E",
+  danger: "#FF3B3B",
 } as const;
