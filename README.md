@@ -60,11 +60,10 @@ desc Singkat
 
 ```text
 Pula-Padee/
-│
-├── assets/                         # Aset statis
-│   ├── images/                     # Foto varietas dan latar halaman
-│   ├── icons/                      # Ikon tahap dan logo
-│   ├── illustrations/              # Ilustrasi empty state dan onboarding
+├── assets/                         # Aset statis, sejajar dengan src
+│   ├── images/                     # Foto varietas, latar halaman
+│   ├── icons/                      # Ikon tahap, logo
+│   ├── illustrations/              # Gambar halaman kosong dan onboarding
 │   └── fonts/                      # Font lokal
 │
 ├── public/                         # File yang langsung diakses browser
@@ -72,104 +71,67 @@ Pula-Padee/
 │   └── manifest.json
 │
 ├── src/                            # Seluruh kode aplikasi
-│   │
 │   ├── app/                        # Inti aplikasi
 │   │   ├── App.jsx                 # Komponen utama
-│   │   ├── main.jsx                # Titik masuk aplikasi
+│   │   ├── main.jsx                # Titik masuk
 │   │   ├── routes.jsx              # Daftar rute halaman
-│   │   │
 │   │   ├── providers/
-│   │   │   └── AuthProvider.jsx    # Status login seluruh aplikasi
-│   │   │
+│   │   │   └── AuthProvider.jsx    # Status login untuk seluruh aplikasi
 │   │   └── layouts/
-│   │       ├── MainLayout.jsx      # Navbar dan sidebar setelah login
-│   │       └── AuthLayout.jsx      # Layout login dan register
+│   │       ├── MainLayout.jsx      # Navbar dan sidebar, untuk halaman setelah login
+│   │       └── AuthLayout.jsx      # Tampilan login dan register
 │   │
-│   ├── features/                   # Fitur berdasarkan domain
-│   │   │
+│   ├── features/                   # Fitur dipisah per tabel
 │   │   ├── auth/                   # Login, register, logout
-│   │   │   ├── components/
-│   │   │   │   ├── LoginForm.jsx
-│   │   │   │   └── RegisterForm.jsx
-│   │   │   ├── pages/
-│   │   │   │   ├── LoginPage.jsx
-│   │   │   │   └── RegisterPage.jsx
-│   │   │   ├── services/
-│   │   │   │   └── authService.js
-│   │   │   └── hooks/
-│   │   │       └── useAuth.js
+│   │   │   ├── components/         # LoginForm.jsx, RegisterForm.jsx
+│   │   │   ├── pages/              # LoginPage.jsx, RegisterPage.jsx
+│   │   │   ├── services/           # authService.js (Supabase Auth)
+│   │   │   └── hooks/              # useAuth.js
 │   │   │
 │   │   ├── profile/                # Tabel profiles
-│   │   │   ├── components/
-│   │   │   │   └── ProfileForm.jsx
-│   │   │   ├── pages/
-│   │   │   │   └── ProfilePage.jsx
-│   │   │   ├── services/
-│   │   │   │   └── profileService.js
-│   │   │   └── hooks/
-│   │   │       └── useProfile.js
+│   │   │   ├── components/         # ProfileForm.jsx
+│   │   │   ├── pages/              # ProfilePage.jsx
+│   │   │   ├── services/           # profileService.js
+│   │   │   └── hooks/              # useProfile.js
 │   │   │
-│   │   ├── varietas/               # Tabel varietas (read-only)
-│   │   │   ├── components/
-│   │   │   │   └── VarietasSelect.jsx
-│   │   │   ├── services/
-│   │   │   │   └── varietasService.js
-│   │   │   └── hooks/
-│   │   │       └── useVarietas.js
+│   │   ├── varietas/               # Tabel varietas, hanya baca
+│   │   │   ├── components/         # VarietasSelect.jsx
+│   │   │   ├── services/           # varietasService.js
+│   │   │   └── hooks/              # useVarietas.js
 │   │   │
-│   │   ├── plan/                   # Tabel plan (CRUD penuh)
-│   │   │   ├── components/
-│   │   │   │   ├── PlanCard.jsx
-│   │   │   │   ├── PlanForm.jsx
-│   │   │   │   └── PlanStatusBadge.jsx
-│   │   │   ├── pages/
-│   │   │   │   ├── DashboardPage.jsx
-│   │   │   │   ├── PlanListPage.jsx
-│   │   │   │   ├── PlanDetailPage.jsx
-│   │   │   │   └── PlanFormPage.jsx
-│   │   │   ├── services/
-│   │   │   │   └── planService.js
-│   │   │   ├── hooks/
-│   │   │   │   ├── usePlans.js
-│   │   │   │   └── usePlanDetail.js
-│   │   │   └── utils/
-│   │   │       └── planProgress.js
+│   │   ├── plan/                   # Tabel plan, CRUD penuh
+│   │   │   ├── components/         # PlanCard.jsx, PlanForm.jsx, PlanStatusBadge.jsx
+│   │   │   ├── pages/              # DashboardPage.jsx, PlanListPage.jsx,
+│   │   │   │                       # PlanDetailPage.jsx, PlanFormPage.jsx
+│   │   │   ├── services/           # planService.js
+│   │   │   ├── hooks/              # usePlans.js, usePlanDetail.js
+│   │   │   └── utils/              # planProgress.js (hitung progress dan status plan)
 │   │   │
 │   │   └── tahap/                  # Tabel tahap_tanam
-│   │       ├── components/
-│   │       │   ├── TahapTimeline.jsx
-│   │       │   ├── TahapItem.jsx
-│   │       │   ├── TahapForm.jsx
-│   │       │   └── TahapStatusBadge.jsx
-│   │       ├── constants/
-│   │       │   └── tahapTemplate.js
-│   │       ├── services/
-│   │       │   └── tahapService.js
-│   │       └── hooks/
-│   │           └── useTahap.js
+│   │       ├── components/         # TahapTimeline.jsx, TahapItem.jsx,
+│   │       │                       # TahapForm.jsx, TahapStatusBadge.jsx
+│   │       ├── constants/          # tahapTemplate.js (daftar tahap tetap)
+│   │       ├── services/           # tahapService.js
+│   │       └── hooks/              # useTahap.js
 │   │
-│   ├── shared/                     # Komponen lintas fitur
-│   │   ├── components/
-│   │   │   ├── common/
-│   │   │   │   ├── Button.jsx
-│   │   │   │   ├── Input.jsx
-│   │   │   │   ├── Modal.jsx
-│   │   │   │   ├── Loading.jsx
-│   │   │   │   └── EmptyState.jsx
-│   │   │   │
-│   │   │   └── layout/
-│   │   │       ├── Navbar.jsx
-│   │   │       ├── Sidebar.jsx
-│   │   │       └── ProtectedRoute.jsx
-│   │   │
-│   │   ├── hooks/                  # Hook umum
-│   │   ├── utils/
-│   │   │   ├── dateHelpers.js
-│   │   │   ├── formatters.js
-│   │   │   └── validators.js
-│   │   │
-│   │   └── constants/
-│   │       └── status.js
+│   ├── shared/                     # Dipakai lintas fitur
+│   │   ├── components/common/      # Button, Input, Modal, Loading, EmptyState
+│   │   ├── components/layout/      # Navbar.jsx, Sidebar.jsx, ProtectedRoute.jsx
+│   │   ├── hooks/                  # Hook umum yang tidak terikat fitur
+│   │   ├── utils/                  # dateHelpers.js, formatters.js, validators.js
+│   │   └── constants/              # status.js (belum, selesai, berjalan)
 │   │
 │   ├── lib/
-│   │   └── sup
+│   │   └── supabaseClient.js       # Inisialisasi koneksi Supabase
+│   │
+│   └── styles/
+│       └── global.css              # Gaya dasar dan variabel warna
+│
+├── supabase/                       # Skema database, sejajar dengan src
+│   ├── migrations/                 # Riwayat perubahan tabel
+│   └── seed/                       # Data awal varietas
+│
+├── .env                            # URL dan kunci Supabase
+├── .gitignore
+├── package.json
+└── README.md
