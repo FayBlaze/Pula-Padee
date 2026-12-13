@@ -1,56 +1,175 @@
-# Welcome to your Expo app 👋
+# Pula Padee
+desc Singkat
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+## Database
 
-## Get started
+**1. `profiles`** (data tambahan user, terhubung ke `auth.users`)
 
-1. Install dependencies
+| Kolom | Tipe data | Keterangan |
+|---|---|---|
+| id | uuid | Primary key, sama dengan `auth.users.id` |
+| nama | text | Nama petani |
+| no_hp | text | Opsional |
+| created_at | timestamptz | Waktu akun dibuat |
 
-   ```bash
-   npm install
-   ```
+**2. `varietas`** (master data, diisi sekali dan hanya dibaca user)
 
-2. Start the app
+| Kolom | Tipe data | Keterangan |
+|---|---|---|
+| id | uuid | Primary key |
+| nama | text | Misalnya "Ciherang", "IR64", "Inpari 32" |
+| umur_panen_hari | integer | Misalnya 115 hari |
+| deskripsi | text | Opsional, ciri atau keunggulan varietas |
 
-   ```bash
-   npx expo start
-   ```
+**3. `plan`** (siklus tanam milik user, CRUD penuh)
 
-In the output, you'll find options to open the app in a
+| Kolom | Tipe data | Keterangan |
+|---|---|---|
+| id | uuid | Primary key |
+| user_id | uuid | Foreign key ke `auth.users`, pemilik plan |
+| varietas_id | uuid | Foreign key ke `varietas` |
+| nama_plan | text | Misalnya "Sawah Utara Musim Hujan" |
+| tanggal_tanam | date | Tanggal mulai tanam |
+| tanggal_panen_estimasi | date | Tanggal tanam ditambah umur varietas |
+| status | text | "berjalan" atau "selesai" |
+| created_at | timestamptz | Waktu dibuat |
+| updated_at | timestamptz | Waktu terakhir diubah |
 
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
+**4. `tahap_tanam`** (jadwal satu musim tanam, dibuat otomatis saat plan disimpan)
 
-You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
+| Kolom | Tipe data | Keterangan |
+|---|---|---|
+| id | uuid | Primary key |
+| plan_id | uuid | Foreign key ke `plan`, ikut terhapus jika plan dihapus |
+| nama_tahap | text | Misalnya "Penyemaian", "Pemupukan dasar", "Panen" |
+| urutan | integer | Urutan tahap dalam satu musim tanam |
+| tanggal_rencana | date | Dihitung dari tanggal tanam ditambah selisih hari tahap |
+| tanggal_realisasi | date | Tanggal benar-benar dikerjakan, opsional |
+| status | text | "belum" atau "selesai" |
+| catatan | text | Misalnya "urea 50 kg", opsional |
 
-## Get a fresh project
+**Aturan yang perlu dijaga:**
+- Saat plan disimpan, aplikasi membuat baris `tahap_tanam` sekaligus dari daftar tahap tetap.
+- Jika `tanggal_tanam` diubah, `tanggal_rencana` semua tahap ikut dihitung ulang.
+- User tidak bisa menambah atau menghapus tahap. Operasi yang diizinkan hanya mengubah `status`, `tanggal_realisasi`, dan `catatan`.
+- Saat plan dihapus, semua tahapnya ikut terhapus (lewat `ON DELETE CASCADE`).
+- Status plan menjadi "selesai" otomatis ketika tahap terakhir (Panen) berstatus "selesai", dan kembali "berjalan" jika status tahap tersebut diubah kembali ke "belum".
+- Progress tidak disimpan, melainkan dihitung dari jumlah tahap "selesai" dibagi total tahap.
 
-When you're ready, run:
+## Strktur File
 
-```bash
-npm run reset-project
-```
-
-This command will move the starter code to the **example** directory and create a blank **src/app** directory where you can start developing.
-
-### Other setup steps
-
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
-
-## Learn more
-
-To learn more about developing your project with Expo, look at the following resources:
-
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
-
-## Join the community
-
-Join our community of developers creating universal apps.
-
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+```text
+Pula-Padee/
+│
+├── assets/                         # Aset statis
+│   ├── images/                     # Foto varietas dan latar halaman
+│   ├── icons/                      # Ikon tahap dan logo
+│   ├── illustrations/              # Ilustrasi empty state dan onboarding
+│   └── fonts/                      # Font lokal
+│
+├── public/                         # File yang langsung diakses browser
+│   ├── favicon.ico
+│   └── manifest.json
+│
+├── src/                            # Seluruh kode aplikasi
+│   │
+│   ├── app/                        # Inti aplikasi
+│   │   ├── App.jsx                 # Komponen utama
+│   │   ├── main.jsx                # Titik masuk aplikasi
+│   │   ├── routes.jsx              # Daftar rute halaman
+│   │   │
+│   │   ├── providers/
+│   │   │   └── AuthProvider.jsx    # Status login seluruh aplikasi
+│   │   │
+│   │   └── layouts/
+│   │       ├── MainLayout.jsx      # Navbar dan sidebar setelah login
+│   │       └── AuthLayout.jsx      # Layout login dan register
+│   │
+│   ├── features/                   # Fitur berdasarkan domain
+│   │   │
+│   │   ├── auth/                   # Login, register, logout
+│   │   │   ├── components/
+│   │   │   │   ├── LoginForm.jsx
+│   │   │   │   └── RegisterForm.jsx
+│   │   │   ├── pages/
+│   │   │   │   ├── LoginPage.jsx
+│   │   │   │   └── RegisterPage.jsx
+│   │   │   ├── services/
+│   │   │   │   └── authService.js
+│   │   │   └── hooks/
+│   │   │       └── useAuth.js
+│   │   │
+│   │   ├── profile/                # Tabel profiles
+│   │   │   ├── components/
+│   │   │   │   └── ProfileForm.jsx
+│   │   │   ├── pages/
+│   │   │   │   └── ProfilePage.jsx
+│   │   │   ├── services/
+│   │   │   │   └── profileService.js
+│   │   │   └── hooks/
+│   │   │       └── useProfile.js
+│   │   │
+│   │   ├── varietas/               # Tabel varietas (read-only)
+│   │   │   ├── components/
+│   │   │   │   └── VarietasSelect.jsx
+│   │   │   ├── services/
+│   │   │   │   └── varietasService.js
+│   │   │   └── hooks/
+│   │   │       └── useVarietas.js
+│   │   │
+│   │   ├── plan/                   # Tabel plan (CRUD penuh)
+│   │   │   ├── components/
+│   │   │   │   ├── PlanCard.jsx
+│   │   │   │   ├── PlanForm.jsx
+│   │   │   │   └── PlanStatusBadge.jsx
+│   │   │   ├── pages/
+│   │   │   │   ├── DashboardPage.jsx
+│   │   │   │   ├── PlanListPage.jsx
+│   │   │   │   ├── PlanDetailPage.jsx
+│   │   │   │   └── PlanFormPage.jsx
+│   │   │   ├── services/
+│   │   │   │   └── planService.js
+│   │   │   ├── hooks/
+│   │   │   │   ├── usePlans.js
+│   │   │   │   └── usePlanDetail.js
+│   │   │   └── utils/
+│   │   │       └── planProgress.js
+│   │   │
+│   │   └── tahap/                  # Tabel tahap_tanam
+│   │       ├── components/
+│   │       │   ├── TahapTimeline.jsx
+│   │       │   ├── TahapItem.jsx
+│   │       │   ├── TahapForm.jsx
+│   │       │   └── TahapStatusBadge.jsx
+│   │       ├── constants/
+│   │       │   └── tahapTemplate.js
+│   │       ├── services/
+│   │       │   └── tahapService.js
+│   │       └── hooks/
+│   │           └── useTahap.js
+│   │
+│   ├── shared/                     # Komponen lintas fitur
+│   │   ├── components/
+│   │   │   ├── common/
+│   │   │   │   ├── Button.jsx
+│   │   │   │   ├── Input.jsx
+│   │   │   │   ├── Modal.jsx
+│   │   │   │   ├── Loading.jsx
+│   │   │   │   └── EmptyState.jsx
+│   │   │   │
+│   │   │   └── layout/
+│   │   │       ├── Navbar.jsx
+│   │   │       ├── Sidebar.jsx
+│   │   │       └── ProtectedRoute.jsx
+│   │   │
+│   │   ├── hooks/                  # Hook umum
+│   │   ├── utils/
+│   │   │   ├── dateHelpers.js
+│   │   │   ├── formatters.js
+│   │   │   └── validators.js
+│   │   │
+│   │   └── constants/
+│   │       └── status.js
+│   │
+│   ├── lib/
+│   │   └── sup
