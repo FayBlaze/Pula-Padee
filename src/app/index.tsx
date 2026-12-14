@@ -1,98 +1,83 @@
-import * as Device from 'expo-device';
-import { Platform, StyleSheet } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import React, { useState } from "react";
+import { View } from "react-native";
+import { AppHeader } from "../shared/components/layout/AppHeader";
+import { BottomNav, NavKey } from "../shared/components/layout/BottomNav";
+import PlanDetailPage from "../features/plan/pages/PlanDetailPage";
+import PlanListPage from "../features/plan/pages/PlanListPage";
+import AddPlanPage from "../features/plan/pages/AddPlanPage";
+import ActivityFormPage from "../features/activity/pages/ActivityFormPage";
+import SettingsPage from "../features/profile/pages/SettingsPage";
+import LoginPage from "../features/auth/pages/LoginPage";
+import RegisterPage from "../features/auth/pages/RegisterPage";
 
-import { AnimatedIcon } from '@/components/animated-icon';
-import { HintRow } from '@/components/hint-row';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { WebBadge } from '@/components/web-badge';
-import { BottomTabInset, MaxContentWidth, Spacing } from '@/constants/theme';
+type Screen =
+  | "home"
+  | "plan"
+  | "tambah"
+  | "pengaturan"
+  | "aktivitas"
+  | "login"
+  | "register";
 
-function getDevMenuHint() {
-  if (Platform.OS === 'web') {
-    return <ThemedText type="small">use browser devtools</ThemedText>;
-  }
-  if (Device.isDevice) {
-    return (
-      <ThemedText type="small">
-        shake device or press <ThemedText type="code">m</ThemedText> in terminal
-      </ThemedText>
-    );
-  }
-  const shortcut = Platform.OS === 'android' ? 'cmd+m (or ctrl+m)' : 'cmd+d';
+const HEADER: Partial<Record<Screen, { title: string; back?: Screen }>> = {
+  home: { title: "Pula Padee" },
+  plan: { title: "Plan" },
+  tambah: { title: "Pula Padee" },
+  pengaturan: { title: "Pengaturan", back: "home" },
+  aktivitas: { title: "Aktivitas Baru", back: "home" },
+};
+
+const NAV_SCREENS: Screen[] = ["home", "plan", "tambah"];
+
+export default function Index() {
+  const [screen, setScreen] = useState<Screen>("login");
+  const header = HEADER[screen];
+  const showNav = NAV_SCREENS.includes(screen);
+  const navKey: NavKey =
+    screen === "tambah"
+      ? "tambah"
+      : screen === "pengaturan"
+        ? "pengaturan"
+        : "home";
+
   return (
-    <ThemedText type="small">
-      press <ThemedText type="code">{shortcut}</ThemedText>
-    </ThemedText>
+    <View style={{ flex: 1 }}>
+      {header ? (
+        <AppHeader
+          title={header.title}
+          onBack={
+            header.back ? () => setScreen(header.back as Screen) : undefined
+          }
+        />
+      ) : null}
+
+      <View style={{ flex: 1 }}>
+        {screen === "home" && (
+          <PlanDetailPage onAddSchedule={() => setScreen("aktivitas")} />
+        )}
+        {screen === "plan" && <PlanListPage />}
+        {screen === "tambah" && <AddPlanPage onAdd={() => setScreen("plan")} />}
+        {screen === "pengaturan" && <SettingsPage />}
+        {screen === "aktivitas" && (
+          <ActivityFormPage onSubmit={() => setScreen("home")} />
+        )}
+        {screen === "login" && (
+          <LoginPage
+            onRegister={() => setScreen("register")}
+            onLogin={() => setScreen("home")}
+          />
+        )}
+        {screen === "register" && (
+          <RegisterPage
+            onBack={() => setScreen("login")}
+            onLogin={() => setScreen("login")}
+          />
+        )}
+      </View>
+
+      {showNav && (
+        <BottomNav active={navKey} onNavigate={(key) => setScreen(key)} />
+      )}
+    </View>
   );
 }
-
-export default function HomeScreen() {
-  return (
-    <ThemedView style={styles.container}>
-      <SafeAreaView style={styles.safeArea}>
-        <ThemedView style={styles.heroSection}>
-          <AnimatedIcon />
-          <ThemedText type="title" style={styles.title}>
-            Welcome to&nbsp;Expo
-          </ThemedText>
-        </ThemedView>
-
-        <ThemedText type="code" style={styles.code}>
-          get started
-        </ThemedText>
-
-        <ThemedView type="backgroundElement" style={styles.stepContainer}>
-          <HintRow
-            title="Try editing"
-            hint={<ThemedText type="code">src/app/index.tsx</ThemedText>}
-          />
-          <HintRow title="Dev tools" hint={getDevMenuHint()} />
-          <HintRow
-            title="Fresh start"
-            hint={<ThemedText type="code">npm run reset-project</ThemedText>}
-          />
-        </ThemedView>
-
-        {Platform.OS === 'web' && <WebBadge />}
-      </SafeAreaView>
-    </ThemedView>
-  );
-}
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    justifyContent: 'center',
-    flexDirection: 'row',
-  },
-  safeArea: {
-    flex: 1,
-    paddingHorizontal: Spacing.four,
-    alignItems: 'center',
-    gap: Spacing.three,
-    paddingBottom: BottomTabInset + Spacing.three,
-    maxWidth: MaxContentWidth,
-  },
-  heroSection: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    flex: 1,
-    paddingHorizontal: Spacing.four,
-    gap: Spacing.four,
-  },
-  title: {
-    textAlign: 'center',
-  },
-  code: {
-    textTransform: 'uppercase',
-  },
-  stepContainer: {
-    gap: Spacing.three,
-    alignSelf: 'stretch',
-    paddingHorizontal: Spacing.three,
-    paddingVertical: Spacing.four,
-    borderRadius: Spacing.four,
-  },
-});
