@@ -1,8 +1,17 @@
-import React, { useState } from "react";
-import { ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
-import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
+import { Ionicons } from "@expo/vector-icons";
+import { useState } from "react";
+import {
+  Image,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from "react-native";
 import { colors } from "../../../shared/constants/colors";
 import { fonts } from "../../../shared/constants/fonts";
+import { AddPlanModal } from "../components/AddPlanModal";
 
 // Data dummy, nanti diganti dari tabel varietas
 const VARIETAS = [
@@ -10,8 +19,13 @@ const VARIETAS = [
   { id: "b", nama: "Varietas B" },
 ];
 
-export default function PlanListPage() {
+interface PlanListPageProps {
+  onAddPlan?: (nama: string) => void;
+}
+
+export default function PlanListPage({ onAddPlan }: PlanListPageProps) {
   const [query, setQuery] = useState("");
+  const [selected, setSelected] = useState<string | null>(null);
   const list = VARIETAS.filter((v) =>
     v.nama.toLowerCase().includes(query.trim().toLowerCase()),
   );
@@ -30,18 +44,32 @@ export default function PlanListPage() {
       </View>
 
       {list.map((v) => (
-        <View key={v.id} style={styles.card}>
-          <MaterialCommunityIcons
-            name="leaf"
-            size={150}
-            color="rgba(168,185,120,0.55)"
+        <Pressable
+          key={v.id}
+          style={styles.card}
+          onPress={() => setSelected(v.nama)}
+          accessibilityRole="button"
+        >
+          <Image
+            source={require("../../../../assets/images/home/leaf.png")}
             style={styles.leaf}
+            resizeMode="contain"
           />
           <Text style={styles.cardTitle}>{v.nama}</Text>
           <Text style={styles.cardMeta}>128 hari masa tanam</Text>
           <Text style={styles.cardDesc}>Desc.</Text>
-        </View>
+        </Pressable>
       ))}
+
+      <AddPlanModal
+        visible={selected !== null}
+        varietas={selected ?? ""}
+        onClose={() => setSelected(null)}
+        onSubmit={(nama) => {
+          setSelected(null);
+          onAddPlan?.(nama);
+        }}
+      />
     </ScrollView>
   );
 }
@@ -74,7 +102,14 @@ const styles = StyleSheet.create({
     overflow: "hidden",
     minHeight: 140,
   },
-  leaf: { position: "absolute", right: -20, top: -10 },
+  leaf: {
+    position: "absolute",
+    right: -24,
+    top: -10,
+    width: 170,
+    height: 200,
+    opacity: 0.45,
+  },
   cardTitle: { fontFamily: fonts.bold, fontSize: 26, color: colors.text },
   cardMeta: {
     fontFamily: fonts.semibold,

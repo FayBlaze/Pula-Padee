@@ -1,5 +1,6 @@
-import React, { useState } from "react";
 import {
+  Image,
+  ImageSourcePropType,
   KeyboardTypeOptions,
   Pressable,
   ScrollView,
@@ -8,108 +9,74 @@ import {
   TextInput,
   View,
 } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
+import { LeafPattern } from "../../../shared/components/common/LeafPattern";
 import { colors } from "../../../shared/constants/colors";
 import { fonts } from "../../../shared/constants/fonts";
-import { LeafPattern } from "../../../shared/components/common/LeafPattern";
 
 interface RegisterPageProps {
   onBack?: () => void;
   onLogin?: () => void;
+  onSubmit?: () => void;
 }
 
-export default function RegisterPage({ onBack, onLogin }: RegisterPageProps) {
-  const [agree, setAgree] = useState(false);
-
+export default function RegisterPage({ onLogin, onSubmit }: RegisterPageProps) {
   return (
     <View style={styles.screen}>
-      <LeafPattern />
+      <LeafPattern opacity={0.25} />
 
-      <ScrollView style={styles.scroll} contentContainerStyle={styles.content}>
+      <ScrollView
+        style={styles.scroll}
+        contentContainerStyle={styles.content}
+        keyboardShouldPersistTaps="handled"
+      >
         <View style={styles.card}>
-          <View style={styles.topRow}>
-            <Pressable
-              onPress={onBack}
-              style={styles.backCircle}
-              accessibilityRole="button"
-              accessibilityLabel="Kembali"
-            >
-              <Ionicons name="arrow-back" size={20} color={colors.text} />
-            </Pressable>
-            <View style={styles.badge}>
-              <Ionicons name="leaf-outline" size={14} color={colors.dark} />
-              <Text style={styles.badgeText}>Akun Baru</Text>
-            </View>
-          </View>
-
-          <Text style={styles.title}>Buat Akun Baru</Text>
-          <Text style={styles.subtitle}>
-            Lengkapi data di bawah ini untuk mulai bergabung bersama kami.
-          </Text>
+          <Text style={styles.title}>DAFTAR</Text>
+          <Text style={styles.subtitle}>Selamat datang di Pula Padee</Text>
 
           <Field
-            label="Nama Lengkap"
-            icon="person-outline"
-            placeholder="Contoh: Siti Rahma"
+            label="Nama"
+            icon={require("../../../../assets/images/register/user2.png")}
+            placeholder="Budi"
           />
           <Field
             label="Email"
-            icon="mail-outline"
-            placeholder="nama@email.com"
+            icon={require("../../../../assets/images/register/email.png")}
+            placeholder="example@gmail.com"
             keyboardType="email-address"
           />
           <Field
-            label="Kata Sandi"
-            icon="lock-closed-outline"
-            placeholder="Minimal 8 karakter"
+            label="Nomor Telepon"
+            icon={require("../../../../assets/images/register/phone.png")}
+            placeholder="+62 - XXX-XXX"
+            keyboardType="phone-pad"
+          />
+          <Field
+            label="Sandi"
+            icon={require("../../../../assets/images/register/key2.png")}
+            placeholder="Masukkan Sandi"
             secure
           />
           <Field
-            label="Konfirmasi Kata Sandi"
-            icon="lock-open-outline"
-            placeholder="Ulangi kata sandi"
+            label="Konfirmasi Sandi"
+            icon={require("../../../../assets/images/register/key2.png")}
+            placeholder="Masukkan ulang sandi"
             secure
           />
-
-          <Pressable
-            style={styles.agreeRow}
-            onPress={() => setAgree(!agree)}
-            accessibilityRole="checkbox"
-            accessibilityState={{ checked: agree }}
-          >
-            <View style={[styles.checkbox, agree && styles.checkboxOn]}>
-              {agree ? (
-                <Ionicons name="checkmark" size={14} color={colors.white} />
-              ) : null}
-            </View>
-            <Text style={styles.agreeText}>
-              Saya menyetujui{" "}
-              <Text style={styles.link}>Syarat & Ketentuan</Text> serta{" "}
-              <Text style={styles.link}>Kebijakan Privasi</Text>
-            </Text>
-          </Pressable>
-
-          <Pressable style={styles.primaryButton} accessibilityRole="button">
-            <Text style={styles.primaryText}>Daftar Sekarang</Text>
-          </Pressable>
-
-          <View style={styles.divider} />
-
-          <Pressable style={styles.googleButton} accessibilityRole="button">
-            <Ionicons
-              name="person-add-outline"
-              size={18}
-              color={colors.primary}
-            />
-            <Text style={styles.googleText}>Daftar dengan Google</Text>
-          </Pressable>
 
           <View style={styles.footer}>
             <Text style={styles.footerText}>Sudah punya akun? </Text>
             <Pressable onPress={onLogin} accessibilityRole="link">
-              <Text style={styles.footerLink}>Masuk</Text>
+              <Text style={styles.footerLink}>Login</Text>
             </Pressable>
           </View>
+
+          <Pressable
+            style={styles.button}
+            onPress={onSubmit}
+            accessibilityRole="button"
+          >
+            <Text style={styles.buttonText}>DAFTAR</Text>
+          </Pressable>
         </View>
       </ScrollView>
     </View>
@@ -118,36 +85,26 @@ export default function RegisterPage({ onBack, onLogin }: RegisterPageProps) {
 
 interface FieldProps {
   label: string;
-  icon: keyof typeof Ionicons.glyphMap;
+  icon: ImageSourcePropType;
   placeholder: string;
   secure?: boolean;
   keyboardType?: KeyboardTypeOptions;
 }
 
 function Field({ label, icon, placeholder, secure, keyboardType }: FieldProps) {
-  const [visible, setVisible] = useState(false);
   return (
     <View style={styles.field}>
       <Text style={styles.label}>{label}</Text>
       <View style={styles.input}>
-        <Ionicons name={icon} size={18} color={colors.dark} />
+        <Image source={icon} style={styles.icon} resizeMode="contain" />
         <TextInput
           placeholder={placeholder}
           placeholderTextColor={colors.mutedLight}
-          secureTextEntry={secure && !visible}
+          secureTextEntry={secure}
           keyboardType={keyboardType}
           autoCapitalize="none"
           style={styles.inputText}
         />
-        {secure ? (
-          <Pressable onPress={() => setVisible(!visible)} hitSlop={8}>
-            <Ionicons
-              name={visible ? "eye-off-outline" : "eye-outline"}
-              size={20}
-              color={colors.text}
-            />
-          </Pressable>
-        ) : null}
       </View>
     </View>
   );
@@ -156,116 +113,71 @@ function Field({ label, icon, placeholder, secure, keyboardType }: FieldProps) {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
   scroll: { flex: 1 },
-  content: { padding: 16 },
+  content: { padding: 18, flexGrow: 1, justifyContent: "center" },
   card: {
-    backgroundColor: colors.highlight,
-    borderRadius: 24,
-    padding: 20,
-    gap: 14,
+    backgroundColor: colors.primary,
+    borderRadius: 16,
+    paddingHorizontal: 18,
+    paddingVertical: 24,
+    gap: 10,
   },
-  topRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-  },
-  backCircle: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: colors.white,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  badge: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 4,
-    backgroundColor: colors.white,
-    borderRadius: 999,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-  },
-  badgeText: { fontFamily: fonts.semibold, fontSize: 12, color: colors.dark },
-  title: { fontFamily: fonts.bold, fontSize: 26, color: colors.text },
-  subtitle: {
-    fontFamily: fonts.regular,
-    fontSize: 14,
+  title: {
+    fontFamily: fonts.display,
+    fontSize: 28,
     color: colors.text,
-    lineHeight: 20,
+    textAlign: "center",
+  },
+  subtitle: {
+    fontFamily: fonts.medium,
+    fontSize: 14,
+    color: colors.background,
+    textAlign: "center",
+    marginBottom: 6,
   },
   field: { gap: 6 },
-  label: { fontFamily: fonts.semibold, fontSize: 13, color: colors.text },
+  label: {
+    fontFamily: fonts.semibold,
+    fontSize: 15,
+    color: colors.background,
+  },
   input: {
-    height: 48,
+    height: 50,
     borderRadius: 12,
-    backgroundColor: colors.white,
+    backgroundColor: colors.background,
     paddingHorizontal: 14,
     flexDirection: "row",
     alignItems: "center",
-    gap: 8,
+    gap: 10,
   },
+  icon: { width: 22, height: 22 },
   inputText: {
     flex: 1,
     fontFamily: fonts.medium,
+    fontSize: 15,
+    color: colors.text,
+  },
+  footer: { flexDirection: "row", alignItems: "center", marginTop: 6 },
+  footerText: {
+    fontFamily: fonts.semibold,
     fontSize: 14,
-    color: colors.text,
-    padding: 0,
+    color: colors.background,
   },
-  agreeRow: { flexDirection: "row", alignItems: "flex-start", gap: 10 },
-  checkbox: {
-    width: 20,
-    height: 20,
-    borderRadius: 4,
-    borderWidth: 1.5,
-    borderColor: colors.mutedLight,
-    alignItems: "center",
-    justifyContent: "center",
-    marginTop: 2,
-  },
-  checkboxOn: { backgroundColor: colors.dark, borderColor: colors.dark },
-  agreeText: {
-    flex: 1,
-    fontFamily: fonts.regular,
-    fontSize: 12,
-    color: colors.text,
-    lineHeight: 18,
-  },
-  link: { color: colors.primary, textDecorationLine: "underline" },
-  primaryButton: {
-    height: 52,
-    borderRadius: 12,
-    backgroundColor: colors.dark,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  primaryText: {
-    fontFamily: fonts.bold,
-    fontSize: 16,
-    color: colors.highlight,
-  },
-  divider: { height: 1, backgroundColor: colors.secondary },
-  googleButton: {
-    height: 52,
-    borderRadius: 12,
-    backgroundColor: colors.white,
-    borderWidth: 1,
-    borderColor: colors.mutedLight,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 8,
-  },
-  googleText: { fontFamily: fonts.bold, fontSize: 14, color: colors.text },
-  footer: {
-    flexDirection: "row",
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  footerText: { fontFamily: fonts.regular, fontSize: 13, color: colors.text },
   footerLink: {
-    fontFamily: fonts.bold,
-    fontSize: 13,
-    color: colors.primary,
-    textDecorationLine: "underline",
+    fontFamily: fonts.semibold,
+    fontSize: 14,
+    color: colors.accent,
+  },
+  button: {
+    height: 52,
+    borderRadius: 12,
+    backgroundColor: colors.text,
+    alignItems: "center",
+    justifyContent: "center",
+    marginTop: 6,
+  },
+  buttonText: {
+    fontFamily: fonts.medium,
+    fontSize: 18,
+    color: colors.accent,
   },
 });

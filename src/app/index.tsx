@@ -1,36 +1,42 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import { View } from "react-native";
-import { AppHeader } from "../shared/components/layout/AppHeader";
-import { BottomNav, NavKey } from "../shared/components/layout/BottomNav";
-import PlanDetailPage from "../features/plan/pages/PlanDetailPage";
-import PlanListPage from "../features/plan/pages/PlanListPage";
-import AddPlanPage from "../features/plan/pages/AddPlanPage";
 import ActivityFormPage from "../features/activity/pages/ActivityFormPage";
-import SettingsPage from "../features/profile/pages/SettingsPage";
 import LoginPage from "../features/auth/pages/LoginPage";
 import RegisterPage from "../features/auth/pages/RegisterPage";
+import LaporanPage from "../features/plan/pages/LaporanPage";
+import PlanDetailPage from "../features/plan/pages/PlanDetailPage";
+import PlanListPage from "../features/plan/pages/PlanListPage";
+import SettingsPage from "../features/profile/pages/SettingsPage";
+import { AppHeader } from "../shared/components/layout/AppHeader";
+import { BottomNav, NavKey } from "../shared/components/layout/BottomNav";
 
 type Screen =
   | "home"
-  | "plan"
   | "tambah"
   | "pengaturan"
   | "aktivitas"
+  | "laporan"
   | "login"
   | "register";
 
 const HEADER: Partial<Record<Screen, { title: string; back?: Screen }>> = {
   home: { title: "Pula Padee" },
-  plan: { title: "Plan" },
-  tambah: { title: "Pula Padee" },
+  tambah: { title: "Plan" },
   pengaturan: { title: "Pengaturan", back: "home" },
   aktivitas: { title: "Aktivitas Baru", back: "home" },
+  laporan: { title: "Laporan", back: "home" },
 };
 
-const NAV_SCREENS: Screen[] = ["home", "plan", "tambah"];
+const NAV_SCREENS: Screen[] = ["home", "tambah"];
+
+// Nama plan dummy untuk user yang login (sudah punya plan)
+const EXISTING_PLAN = "Plan Dhea";
 
 export default function Index() {
   const [screen, setScreen] = useState<Screen>("login");
+  // null = belum ada plan (user baru daftar)
+  const [planName, setPlanName] = useState<string | null>(null);
+
   const header = HEADER[screen];
   const showNav = NAV_SCREENS.includes(screen);
   const navKey: NavKey =
@@ -53,10 +59,22 @@ export default function Index() {
 
       <View style={{ flex: 1 }}>
         {screen === "home" && (
-          <PlanDetailPage onAddSchedule={() => setScreen("aktivitas")} />
+          <PlanDetailPage
+            planName={planName}
+            onAddPlan={() => setScreen("tambah")}
+            onAddSchedule={() => setScreen("aktivitas")}
+            onOpenReport={() => setScreen("laporan")}
+          />
         )}
-        {screen === "plan" && <PlanListPage />}
-        {screen === "tambah" && <AddPlanPage onAdd={() => setScreen("plan")} />}
+        {screen === "tambah" && (
+          <PlanListPage
+            onAddPlan={(nama) => {
+              setPlanName(nama);
+              setScreen("home");
+            }}
+          />
+        )}
+        {screen === "laporan" && <LaporanPage planName={planName ?? ""} />}
         {screen === "pengaturan" && <SettingsPage />}
         {screen === "aktivitas" && (
           <ActivityFormPage onSubmit={() => setScreen("home")} />
@@ -64,13 +82,22 @@ export default function Index() {
         {screen === "login" && (
           <LoginPage
             onRegister={() => setScreen("register")}
-            onLogin={() => setScreen("home")}
+            onLogin={() => {
+              // user login = sudah punya plan
+              setPlanName(EXISTING_PLAN);
+              setScreen("home");
+            }}
           />
         )}
         {screen === "register" && (
           <RegisterPage
             onBack={() => setScreen("login")}
             onLogin={() => setScreen("login")}
+            onSubmit={() => {
+              // user baru daftar = belum punya plan
+              setPlanName(null);
+              setScreen("home");
+            }}
           />
         )}
       </View>

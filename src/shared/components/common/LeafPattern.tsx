@@ -1,49 +1,43 @@
 import React from "react";
-import { StyleSheet, View } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
-import { colors } from "../../constants/colors";
+import { Image, StyleSheet, useWindowDimensions, View } from "react-native";
 
-const ROWS = 14;
-const COLS = 6;
-const SIZE = 40;
-const CELL_X = 84;
-const CELL_Y = 64;
-
-// Tiga salinan dengan geseran tipis, supaya garis daun terlihat lebih tebal
-const THICK_OFFSETS = [
-  { dx: 0, dy: 0 },
-  { dx: 1.5, dy: 0 },
-  { dx: 0, dy: 1.5 },
-];
+// Satu daun utuh dari pola Figma (54x54). Diulang sesuai kisi asli:
+// baris berjarak 40px, kolom berjarak 160px, baris ganjil bergeser 80px.
+const SPRITE = require("../../../../assets/images/leaf/leaf-sprite.png");
+const SIZE = 54;
+const ROW_H = 39.9;
+const COL_W = 160;
+const ORIGIN_X = 24;
+const ORIGIN_Y = 21.8;
 
 interface LeafPatternProps {
   opacity?: number;
 }
 
-export function LeafPattern({ opacity = 0.6 }: LeafPatternProps) {
+export function LeafPattern({ opacity = 0.3 }: LeafPatternProps) {
+  const { width, height } = useWindowDimensions();
+  const rows = Math.ceil(height / ROW_H) + 2;
+  const cols = Math.ceil(width / COL_W) + 2;
   const leaves: React.ReactNode[] = [];
 
-  for (let row = 0; row < ROWS; row++) {
-    for (let col = 0; col < COLS; col++) {
-      const shift = row % 2 === 0 ? 0 : CELL_X / 2;
-      const left = col * CELL_X + shift - 12;
-      const top = row * CELL_Y - 12;
-
-      THICK_OFFSETS.forEach((o, i) => {
-        leaves.push(
-          <Ionicons
-            key={`${row}-${col}-${i}`}
-            name="leaf-outline"
-            size={SIZE}
-            color={colors.primary}
-            style={{
-              position: "absolute",
-              left: left + o.dx,
-              top: top + o.dy,
-            }}
-          />,
-        );
-      });
+  for (let r = 0; r < rows; r++) {
+    const shift = r % 2 === 0 ? 0 : COL_W / 2;
+    for (let c = -1; c < cols; c++) {
+      const cx = ORIGIN_X + shift + c * COL_W;
+      const cy = ORIGIN_Y + r * ROW_H;
+      leaves.push(
+        <Image
+          key={`${r}-${c}`}
+          source={SPRITE}
+          style={{
+            position: "absolute",
+            width: SIZE,
+            height: SIZE,
+            left: cx - SIZE / 2,
+            top: cy - SIZE / 2,
+          }}
+        />,
+      );
     }
   }
 
