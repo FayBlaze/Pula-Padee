@@ -1,18 +1,53 @@
-import React, { useState } from "react";
-import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+import { useState } from "react";
+import {
+  Alert,
+  Platform,
+  Pressable,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from "react-native";
+import { LeafPattern } from "../../../shared/components/common/LeafPattern";
 import { colors } from "../../../shared/constants/colors";
 import { fonts } from "../../../shared/constants/fonts";
-import { LeafPattern } from "../../../shared/components/common/LeafPattern";
+import { signInWithEmail } from "../services/authService";
 
 interface LoginPageProps {
   onLogin?: () => void;
   onRegister?: () => void;
 }
 
+function showMessage(title: string, message: string) {
+  if (Platform.OS === "web") {
+    window.alert(`${title}\n\n${message}`);
+  } else {
+    Alert.alert(title, message);
+  }
+}
+
 export default function LoginPage({ onLogin, onRegister }: LoginPageProps) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [loading, setLoading] = useState(false);
+
+  const handleLogin = async () => {
+    if (!email.trim() || !password) {
+      showMessage("Data Belum Lengkap", "Email dan password wajib diisi.");
+      return;
+    }
+
+    try {
+      setLoading(true);
+      await signInWithEmail(email, password);
+      onLogin?.();
+    } catch (err: any) {
+      showMessage("Gagal Masuk", err?.message || "Email atau password salah.");
+    } finally {
+      setLoading(false);
+    }
+  };
 
   return (
     <View style={styles.screen}>
@@ -53,11 +88,14 @@ export default function LoginPage({ onLogin, onRegister }: LoginPageProps) {
         <View style={{ flex: 1 }} />
 
         <Pressable
-          style={styles.button}
-          onPress={onLogin}
+          style={[styles.button, loading && { opacity: 0.7 }]}
+          onPress={handleLogin}
+          disabled={loading}
           accessibilityRole="button"
         >
-          <Text style={styles.buttonText}>Login</Text>
+          <Text style={styles.buttonText}>
+            {loading ? "Memproses..." : "Login"}
+          </Text>
         </Pressable>
       </View>
     </View>

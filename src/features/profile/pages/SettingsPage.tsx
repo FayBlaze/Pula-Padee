@@ -1,12 +1,19 @@
-import React from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+import { useEffect, useState } from "react";
+import {
+  Alert,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
+import { supabase } from "../../../lib/supabaseClient";
+import { LeafPattern } from "../../../shared/components/common/LeafPattern";
 import { colors } from "../../../shared/constants/colors";
 import { fonts } from "../../../shared/constants/fonts";
-import { LeafPattern } from "../../../shared/components/common/LeafPattern";
-
-// Data dummy, nanti diganti dari tabel profiles
-const PROFILE = { nama: "Nama", email: "Email", hp: "Handphone" };
+import { signOut } from "../../auth/services/authService";
 
 const MENU: { label: string; icon: keyof typeof Ionicons.glyphMap }[] = [
   { label: "Akun", icon: "person-circle-outline" },
@@ -16,9 +23,58 @@ const MENU: { label: string; icon: keyof typeof Ionicons.glyphMap }[] = [
 
 interface SettingsPageProps {
   onDelete?: () => void;
+  onLogout?: () => void;
 }
 
-export default function SettingsPage({ onDelete }: SettingsPageProps) {
+export default function SettingsPage({
+  onDelete,
+  onLogout,
+}: SettingsPageProps) {
+  const [nama, setNama] = useState("Pengguna");
+  const [email, setEmail] = useState("-");
+  const [hp, setHp] = useState("-");
+
+  useEffect(() => {
+    supabase.auth.getUser().then(({ data }) => {
+      const user = data.user;
+      if (user) {
+        setEmail(user.email || "-");
+        setNama(user.user_metadata?.nama || "Pengguna");
+        setHp(user.user_metadata?.no_hp || "-");
+      }
+    });
+  }, []);
+
+  const handleLogout = async () => {
+    const doSignOut = async () => {
+      try {
+        await signOut();
+        onLogout?.();
+      } catch (err: any) {
+        if (Platform.OS === "web") {
+          window.alert(err?.message || "Gagal keluar akun.");
+        } else {
+          Alert.alert("Gagal Keluar", err?.message || "Gagal keluar akun.");
+        }
+      }
+    };
+
+    if (Platform.OS === "web") {
+      if (window.confirm("Apakah kamu yakin ingin keluar dari akun ini?")) {
+        await doSignOut();
+      }
+    } else {
+      Alert.alert(
+        "Keluar Akun",
+        "Apakah kamu yakin ingin keluar dari akun ini?",
+        [
+          { text: "Batal", style: "cancel" },
+          { text: "Keluar", style: "destructive", onPress: doSignOut },
+        ],
+      );
+    }
+  };
+
   return (
     <View style={styles.screen}>
       <LeafPattern opacity={0.25} />
@@ -26,9 +82,9 @@ export default function SettingsPage({ onDelete }: SettingsPageProps) {
       <ScrollView style={styles.scroll} contentContainerStyle={styles.content}>
         <View style={styles.card}>
           <View style={styles.avatar} />
-          <Text style={styles.name}>{PROFILE.nama}</Text>
-          <Text style={styles.meta}>{PROFILE.email}</Text>
-          <Text style={styles.meta}>{PROFILE.hp}</Text>
+          <Text style={styles.name}>{nama}</Text>
+          <Text style={styles.meta}>{email}</Text>
+          <Text style={styles.meta}>{hp}</Text>
 
           <View style={styles.menu}>
             {MENU.map((item) => (
@@ -45,15 +101,11 @@ export default function SettingsPage({ onDelete }: SettingsPageProps) {
 
           <Pressable
             style={styles.deleteButton}
-            onPress={onDelete}
+            onPress={onDelete || handleLogout}
             accessibilityRole="button"
           >
-            <Ionicons
-              name="person-remove-outline"
-              size={20}
-              color={colors.white}
-            />
-            <Text style={styles.deleteText}>HAPUS AKUN</Text>
+            <Ionicons name="log-out-outline" size={20} color={colors.white} />
+            <Text style={styles.deleteText}>KELUAR AKUN</Text>
           </Pressable>
         </View>
       </ScrollView>

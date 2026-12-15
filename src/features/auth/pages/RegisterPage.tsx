@@ -1,6 +1,9 @@
-import React, { useState } from "react";
+import { Ionicons } from "@expo/vector-icons";
+import { useState } from "react";
 import {
+  Alert,
   KeyboardTypeOptions,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -8,22 +11,84 @@ import {
   TextInput,
   View,
 } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
+import { LeafPattern } from "../../../shared/components/common/LeafPattern";
 import { colors } from "../../../shared/constants/colors";
 import { fonts } from "../../../shared/constants/fonts";
-import { LeafPattern } from "../../../shared/components/common/LeafPattern";
+import { signUpWithEmail } from "../services/authService";
 
 interface RegisterPageProps {
   onBack?: () => void;
   onLogin?: () => void;
 }
 
+function showMessage(title: string, message: string, onOk?: () => void) {
+  if (Platform.OS === "web") {
+    window.alert(`${title}\n\n${message}`);
+    onOk?.();
+  } else {
+    Alert.alert(title, message, [{ text: "OK", onPress: onOk }]);
+  }
+}
+
 export default function RegisterPage({ onBack, onLogin }: RegisterPageProps) {
+  const [nama, setNama] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
   const [agree, setAgree] = useState(false);
+  const [loading, setLoading] = useState(false);
+
+  const handleRegister = async () => {
+    if (!nama.trim()) {
+      showMessage("Data Belum Lengkap", "Nama lengkap wajib diisi.");
+      return;
+    }
+    if (!email.trim()) {
+      showMessage("Data Belum Lengkap", "Email wajib diisi.");
+      return;
+    }
+    if (password.length < 8) {
+      showMessage("Kata Sandi Lemah", "Kata sandi minimal 8 karakter.");
+      return;
+    }
+    if (password !== confirmPassword) {
+      showMessage(
+        "Kata Sandi Tidak Cocok",
+        "Konfirmasi kata sandi harus sama dengan kata sandi.",
+      );
+      return;
+    }
+    if (!agree) {
+      showMessage(
+        "Persetujuan Diperlukan",
+        "Silakan centang persetujuan Syarat & Ketentuan terlebih dahulu.",
+      );
+      return;
+    }
+
+    try {
+      setLoading(true);
+      await signUpWithEmail(nama, email, password);
+      showMessage(
+        "Pendaftaran Berhasil",
+        "Akun kamu berhasil dibuat. Silakan masuk menggunakan email dan kata sandi.",
+        onLogin,
+      );
+    } catch (err: any) {
+      showMessage(
+        "Gagal Mendaftar",
+        err?.message || "Terjadi kesalahan saat membuat akun.",
+      );
+    } finally {
+      setLoading(false);
+    }
+  };
 
   return (
     <View style={styles.screen}>
-      <LeafPattern />
+      <View style={StyleSheet.absoluteFill} pointerEvents="none">
+        <LeafPattern />
+      </View>
 
       <ScrollView style={styles.scroll} contentContainerStyle={styles.content}>
         <View style={styles.card}>
@@ -51,24 +116,33 @@ export default function RegisterPage({ onBack, onLogin }: RegisterPageProps) {
             label="Nama Lengkap"
             icon="person-outline"
             placeholder="Contoh: Siti Rahma"
+            value={nama}
+            onChangeText={setNama}
+            autoCapitalize="words"
           />
           <Field
             label="Email"
             icon="mail-outline"
             placeholder="nama@email.com"
             keyboardType="email-address"
+            value={email}
+            onChangeText={setEmail}
           />
           <Field
             label="Kata Sandi"
             icon="lock-closed-outline"
             placeholder="Minimal 8 karakter"
             secure
+            value={password}
+            onChangeText={setPassword}
           />
           <Field
             label="Konfirmasi Kata Sandi"
             icon="lock-open-outline"
             placeholder="Ulangi kata sandi"
             secure
+            value={confirmPassword}
+            onChangeText={setConfirmPassword}
           />
 
           <Pressable
@@ -89,8 +163,15 @@ export default function RegisterPage({ onBack, onLogin }: RegisterPageProps) {
             </Text>
           </Pressable>
 
-          <Pressable style={styles.primaryButton} accessibilityRole="button">
-            <Text style={styles.primaryText}>Daftar Sekarang</Text>
+          <Pressable
+            style={[styles.primaryButton, loading && { opacity: 0.7 }]}
+            onPress={handleRegister}
+            disabled={loading}
+            accessibilityRole="button"
+          >
+            <Text style={styles.primaryText}>
+              {loading ? "Mendaftarkan..." : "Daftar Sekarang"}
+            </Text>
           </Pressable>
 
           <View style={styles.divider} />
@@ -122,9 +203,21 @@ interface FieldProps {
   placeholder: string;
   secure?: boolean;
   keyboardType?: KeyboardTypeOptions;
+  value: string;
+  onChangeText: (text: string) => void;
+  autoCapitalize?: "none" | "sentences" | "words" | "characters";
 }
 
-function Field({ label, icon, placeholder, secure, keyboardType }: FieldProps) {
+function Field({
+  label,
+  icon,
+  placeholder,
+  secure,
+  keyboardType,
+  value,
+  onChangeText,
+  autoCapitalize = "none",
+}: FieldProps) {
   const [visible, setVisible] = useState(false);
   return (
     <View style={styles.field}>
@@ -132,11 +225,13 @@ function Field({ label, icon, placeholder, secure, keyboardType }: FieldProps) {
       <View style={styles.input}>
         <Ionicons name={icon} size={18} color={colors.dark} />
         <TextInput
+          value={value}
+          onChangeText={onChangeText}
           placeholder={placeholder}
           placeholderTextColor={colors.mutedLight}
           secureTextEntry={secure && !visible}
           keyboardType={keyboardType}
-          autoCapitalize="none"
+          autoCapitalize={autoCapitalize}
           style={styles.inputText}
         />
         {secure ? (
