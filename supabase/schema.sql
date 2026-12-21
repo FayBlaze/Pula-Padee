@@ -300,3 +300,100 @@ $$;
 
 revoke all on function public.create_plan_with_activities(text, text, date) from public;
 grant execute on function public.create_plan_with_activities(text, text, date) to anon, authenticated;
+
+create table if not exists public.user_profiles (
+  owner_id text primary key,
+  avatar_path text,
+  updated_at timestamptz not null default now()
+);
+
+alter table public.user_profiles enable row level security;
+revoke all on public.user_profiles from public, anon, authenticated;
+grant select on public.user_profiles to anon, authenticated;
+grant insert (owner_id, avatar_path, updated_at)
+  on public.user_profiles to anon, authenticated;
+grant update (owner_id, avatar_path, updated_at)
+  on public.user_profiles to anon, authenticated;
+
+drop policy if exists "Firebase users can read their profile" on public.user_profiles;
+create policy "Firebase users can read their profile"
+  on public.user_profiles for select to anon, authenticated
+  using (
+    owner_id = (select auth.jwt()->>'sub')
+    and (select auth.jwt()->>'iss') = 'https://securetoken.google.com/kopi-supabase'
+    and (select auth.jwt()->>'aud') = 'kopi-supabase'
+  );
+
+drop policy if exists "Firebase users can create their profile" on public.user_profiles;
+create policy "Firebase users can create their profile"
+  on public.user_profiles for insert to anon, authenticated
+  with check (
+    owner_id = (select auth.jwt()->>'sub')
+    and (select auth.jwt()->>'iss') = 'https://securetoken.google.com/kopi-supabase'
+    and (select auth.jwt()->>'aud') = 'kopi-supabase'
+  );
+
+drop policy if exists "Firebase users can update their profile" on public.user_profiles;
+create policy "Firebase users can update their profile"
+  on public.user_profiles for update to anon, authenticated
+  using (
+    owner_id = (select auth.jwt()->>'sub')
+    and (select auth.jwt()->>'iss') = 'https://securetoken.google.com/kopi-supabase'
+    and (select auth.jwt()->>'aud') = 'kopi-supabase'
+  )
+  with check (
+    owner_id = (select auth.jwt()->>'sub')
+    and (select auth.jwt()->>'iss') = 'https://securetoken.google.com/kopi-supabase'
+    and (select auth.jwt()->>'aud') = 'kopi-supabase'
+  );
+
+insert into storage.buckets (
+  id, name, public, file_size_limit, allowed_mime_types
+)
+values (
+  'avatars',
+  'avatars',
+  true,
+  5242880,
+  array['image/jpeg', 'image/png', 'image/webp', 'image/heic', 'image/heif']
+)
+on conflict (id) do update set
+  public = excluded.public,
+  file_size_limit = excluded.file_size_limit,
+  allowed_mime_types = excluded.allowed_mime_types;
+
+drop policy if exists "Firebase users can read their avatar" on storage.objects;
+create policy "Firebase users can read their avatar"
+  on storage.objects for select to anon, authenticated
+  using (
+    bucket_id = 'avatars'
+    and name = (select auth.jwt()->>'sub') || '/avatar'
+    and (select auth.jwt()->>'iss') = 'https://securetoken.google.com/kopi-supabase'
+    and (select auth.jwt()->>'aud') = 'kopi-supabase'
+  );
+
+drop policy if exists "Firebase users can upload their avatar" on storage.objects;
+create policy "Firebase users can upload their avatar"
+  on storage.objects for insert to anon, authenticated
+  with check (
+    bucket_id = 'avatars'
+    and name = (select auth.jwt()->>'sub') || '/avatar'
+    and (select auth.jwt()->>'iss') = 'https://securetoken.google.com/kopi-supabase'
+    and (select auth.jwt()->>'aud') = 'kopi-supabase'
+  );
+
+drop policy if exists "Firebase users can update their avatar" on storage.objects;
+create policy "Firebase users can update their avatar"
+  on storage.objects for update to anon, authenticated
+  using (
+    bucket_id = 'avatars'
+    and name = (select auth.jwt()->>'sub') || '/avatar'
+    and (select auth.jwt()->>'iss') = 'https://securetoken.google.com/kopi-supabase'
+    and (select auth.jwt()->>'aud') = 'kopi-supabase'
+  )
+  with check (
+    bucket_id = 'avatars'
+    and name = (select auth.jwt()->>'sub') || '/avatar'
+    and (select auth.jwt()->>'iss') = 'https://securetoken.google.com/kopi-supabase'
+    and (select auth.jwt()->>'aud') = 'kopi-supabase'
+  );
