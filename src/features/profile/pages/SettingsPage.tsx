@@ -4,7 +4,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { LeafPattern } from "../../../shared/components/common/LeafPattern";
 import { colors } from "../../../shared/constants/colors";
 import { fonts } from "../../../shared/constants/fonts";
-import { planStore } from "../../../shared/store/planStore";
+import { auth } from "../../../shared/lib/firebase";
 import { goBackOr } from "../../../shared/utils/navigation";
 import { DeleteAccountModal } from "../components/DeleteAccountModal";
 
@@ -16,7 +16,6 @@ export default function SettingsPage() {
   const handleDeleted = () => {
     // Nanti di sini panggil hapus akun di Supabase (auth + profiles)
     setShowDelete(false);
-    planStore.set(null);
     router.replace("/");
   };
 
@@ -40,9 +39,11 @@ export default function SettingsPage() {
         showsVerticalScrollIndicator={false}
       >
         <View style={styles.avatar} />
-        <Text style={styles.name}>Nama</Text>
-        <Text style={styles.meta}>Email</Text>
-        <Text style={styles.meta}>Handphone</Text>
+        <Text style={styles.name}>{auth.currentUser?.displayName ?? "Nama"}</Text>
+        <Text style={styles.meta}>{auth.currentUser?.email ?? "Email"}</Text>
+        <Text style={styles.meta}>
+          {auth.currentUser?.phoneNumber ?? "Handphone"}
+        </Text>
 
         <View style={styles.menu}>
           {MENU_ITEMS.map((item) => (

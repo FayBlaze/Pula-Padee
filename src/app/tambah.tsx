@@ -17,8 +17,8 @@ export default function TambahRoute() {
       <AppHeader title="Plan" />
       <View style={{ flex: 1 }}>
         <PlanListPage
-          onAddPlan={(nama: string) => {
-            planStore.set(nama);
+          onAddPlan={async (name, varietyId) => {
+            await planStore.createPlan(name, varietyId);
             router.replace("/home");
           }}
         />

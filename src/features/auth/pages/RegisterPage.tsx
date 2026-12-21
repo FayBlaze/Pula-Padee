@@ -1,4 +1,6 @@
+import { useState } from "react";
 import {
+  Alert,
   Image,
   ImageSourcePropType,
   KeyboardTypeOptions,
@@ -9,9 +11,12 @@ import {
   TextInput,
   View,
 } from "react-native";
+import { createUserWithEmailAndPassword, updateProfile } from "firebase/auth";
 import { LeafPattern } from "../../../shared/components/common/LeafPattern";
 import { colors } from "../../../shared/constants/colors";
 import { fonts } from "../../../shared/constants/fonts";
+import { auth } from "../../../shared/lib/firebase";
+import { getAuthErrorMessage } from "../auth-error";
 
 interface RegisterPageProps {
   onBack?: () => void;
@@ -20,6 +25,49 @@ interface RegisterPageProps {
 }
 
 export default function RegisterPage({ onLogin, onSubmit }: RegisterPageProps) {
+  const [nama, setNama] = useState("");
+  const [email, setEmail] = useState("");
+  const [sandi, setSandi] = useState("");
+  const [konfirmasiSandi, setKonfirmasiSandi] = useState("");
+  const [loading, setLoading] = useState(false);
+
+  const handleSubmit = async () => {
+    const normalizedName = nama.trim();
+    const normalizedEmail = email.trim();
+
+    if (!normalizedName || !normalizedEmail || !sandi || !konfirmasiSandi) {
+      Alert.alert("Pendaftaran Gagal", "Lengkapi nama, email, dan sandi.");
+      return;
+    }
+
+    if (sandi !== konfirmasiSandi) {
+      Alert.alert("Pendaftaran Gagal", "Konfirmasi sandi tidak cocok.");
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const { user } = await createUserWithEmailAndPassword(
+        auth,
+        normalizedEmail,
+        sandi,
+      );
+      try {
+        await updateProfile(user, { displayName: normalizedName });
+      } catch (error) {
+        Alert.alert(
+          "Akun Dibuat",
+          `Akun berhasil dibuat, tetapi nama profil tidak tersimpan. ${getAuthErrorMessage(error)}`,
+        );
+      }
+      onSubmit?.();
+    } catch (error) {
+      Alert.alert("Pendaftaran Gagal", getAuthErrorMessage(error));
+    } finally {
+      setLoading(false);
+    }
+  };
+
   return (
     <View style={styles.screen}>
       <LeafPattern opacity={0.25} />
@@ -37,12 +85,16 @@ export default function RegisterPage({ onLogin, onSubmit }: RegisterPageProps) {
             label="Nama"
             icon={require("../../../../assets/images/register/user2.png")}
             placeholder="Budi"
+            value={nama}
+            onChangeText={setNama}
           />
           <Field
             label="Email"
             icon={require("../../../../assets/images/register/email.png")}
             placeholder="example@gmail.com"
             keyboardType="email-address"
+            value={email}
+            onChangeText={setEmail}
           />
           <Field
             label="Nomor Telepon"
@@ -55,12 +107,16 @@ export default function RegisterPage({ onLogin, onSubmit }: RegisterPageProps) {
             icon={require("../../../../assets/images/register/key2.png")}
             placeholder="Masukkan Sandi"
             secure
+            value={sandi}
+            onChangeText={setSandi}
           />
           <Field
             label="Konfirmasi Sandi"
             icon={require("../../../../assets/images/register/key2.png")}
             placeholder="Masukkan ulang sandi"
             secure
+            value={konfirmasiSandi}
+            onChangeText={setKonfirmasiSandi}
           />
 
           <View style={styles.footer}>
@@ -72,8 +128,10 @@ export default function RegisterPage({ onLogin, onSubmit }: RegisterPageProps) {
 
           <Pressable
             style={styles.button}
-            onPress={onSubmit}
+            onPress={() => void handleSubmit()}
+            disabled={loading}
             accessibilityRole="button"
+            accessibilityState={{ disabled: loading }}
           >
             <Text style={styles.buttonText}>DAFTAR</Text>
           </Pressable>
@@ -89,9 +147,19 @@ interface FieldProps {
   placeholder: string;
   secure?: boolean;
   keyboardType?: KeyboardTypeOptions;
+  value?: string;
+  onChangeText?: (value: string) => void;
 }
 
-function Field({ label, icon, placeholder, secure, keyboardType }: FieldProps) {
+function Field({
+  label,
+  icon,
+  placeholder,
+  secure,
+  keyboardType,
+  value,
+  onChangeText,
+}: FieldProps) {
   return (
     <View style={styles.field}>
       <Text style={styles.label}>{label}</Text>
@@ -102,6 +170,8 @@ function Field({ label, icon, placeholder, secure, keyboardType }: FieldProps) {
           placeholderTextColor={colors.mutedLight}
           secureTextEntry={secure}
           keyboardType={keyboardType}
+          value={value}
+          onChangeText={onChangeText}
           autoCapitalize="none"
           style={styles.inputText}
         />

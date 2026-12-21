@@ -3,33 +3,13 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { LeafPattern } from "../../../shared/components/common/LeafPattern";
 import { colors } from "../../../shared/constants/colors";
 import { fonts } from "../../../shared/constants/fonts";
-
-// Data dummy, nanti diganti dari database
-const REPORT = {
-  varietas: "Varietas Josjis",
-  progress: 29,
-  mulai: "12 Januari 2027",
-  panen: "12 Maret 2027",
-  fase: [
-    { nama: "Fase Pra tanam", progress: 29 },
-    { nama: "Fase Vegetatif", progress: 29 },
-    { nama: "Fase Generatif", progress: 29 },
-    { nama: "Fase Pemasakan", progress: 29 },
-    { nama: "Fase Panen", progress: 29 },
-  ],
-};
-
-// Kartu ringkasan per fase (sesuai Figma, nanti diganti data fase)
-const FASE_CARDS = [1, 2, 3, 4].map(() => ({
-  judul: "Fase Pratanam",
-  desc: "Desc.",
-}));
+import type { UserPlan } from "../../../shared/store/planStore";
 
 interface LaporanPageProps {
-  planName: string;
+  plan: UserPlan;
 }
 
-export default function LaporanPage({ planName }: LaporanPageProps) {
+export default function LaporanPage({ plan }: LaporanPageProps) {
   return (
     <View style={styles.screen}>
       <LeafPattern opacity={0.25} />
@@ -39,54 +19,69 @@ export default function LaporanPage({ planName }: LaporanPageProps) {
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
       >
-        <Text style={styles.pageTitle}>{planName}</Text>
+        <Text style={styles.pageTitle}>{plan.name}</Text>
 
         <View style={styles.reportCard}>
-          <Text style={styles.reportTitle}>{REPORT.varietas}</Text>
+          <Text style={styles.reportTitle}>{plan.variety.name}</Text>
 
           <View style={styles.overallBlock}>
             <Text style={styles.label}>Progress Keseluruhan</Text>
-            <Bar value={REPORT.progress} color={colors.accent} size="lg" />
+            <Bar value={plan.progress} color={colors.accent} size="lg" />
           </View>
 
           <View style={styles.metaRow}>
             <View>
               <Text style={styles.label}>Mulai Tanam</Text>
-              <Text style={styles.dateValue}>{REPORT.mulai}</Text>
+              <Text style={styles.dateValue}>
+                {formatDate(plan.plantingDate)}
+              </Text>
             </View>
             <View style={{ alignItems: "flex-end" }}>
               <Text style={styles.label}>Perkiraan Panen</Text>
-              <Text style={styles.dateValue}>{REPORT.panen}</Text>
+              <Text style={styles.dateValue}>
+                {formatDate(plan.estimatedHarvestDate)}
+              </Text>
             </View>
           </View>
 
-          {REPORT.fase.map((f) => (
-            <View key={f.nama} style={styles.faseBlock}>
-              <Text style={styles.label}>{f.nama}</Text>
-              <Bar value={f.progress} color={colors.navy} size="sm" />
+          {plan.phases.map((phase) => (
+            <View key={phase.id} style={styles.faseBlock}>
+              <Text style={styles.label}>{phase.name}</Text>
+              <Bar value={phase.progress} color={colors.navy} size="sm" />
             </View>
           ))}
         </View>
 
-        {FASE_CARDS.map((card, i) => (
+        {plan.phases.map((phase) => (
           <Pressable
-            key={i}
+            key={phase.id}
             style={styles.faseCard}
             onPress={() =>
               router.push({
                 pathname: "/fase/[id]",
-                params: { id: String(i + 1) },
+                params: { id: phase.id },
               })
             }
           >
-            <Text style={styles.faseTitle}>{card.judul}</Text>
-            <Text style={styles.faseDesc}>{card.desc}</Text>
+            <Text style={styles.faseTitle}>{phase.name}</Text>
+            <Text style={styles.faseDesc}>
+              {phase.completed} dari {phase.total} aktivitas selesai
+            </Text>
             <Text style={styles.faseLink}>Lihat selengkapnya →</Text>
           </Pressable>
         ))}
       </ScrollView>
     </View>
   );
+}
+
+function formatDate(value: string): string {
+  const [year, month, day] = value.split("-").map(Number);
+  return new Date(year, month - 1, day).toLocaleDateString("id-ID", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  });
 }
 
 type BarSize = "lg" | "sm";

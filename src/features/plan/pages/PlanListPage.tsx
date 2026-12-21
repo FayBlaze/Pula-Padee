@@ -1,6 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
+  Alert,
   Image,
   Pressable,
   ScrollView,
@@ -11,24 +12,42 @@ import {
 } from "react-native";
 import { colors } from "../../../shared/constants/colors";
 import { fonts } from "../../../shared/constants/fonts";
+import { planStore, type RiceVariety } from "../../../shared/store/planStore";
 import { AddPlanModal } from "../components/AddPlanModal";
 
-// Data dummy, nanti diganti dari tabel varietas
-const VARIETAS = [
-  { id: "a", nama: "Varietas A" },
-  { id: "b", nama: "Varietas B" },
-];
-
 interface PlanListPageProps {
-  onAddPlan?: (nama: string) => void;
+  onAddPlan: (name: string, varietyId: string) => Promise<void>;
 }
 
 export default function PlanListPage({ onAddPlan }: PlanListPageProps) {
   const [query, setQuery] = useState("");
-  const [selected, setSelected] = useState<string | null>(null);
-  const list = VARIETAS.filter((v) =>
-    v.nama.toLowerCase().includes(query.trim().toLowerCase()),
+  const [selected, setSelected] = useState<RiceVariety | null>(null);
+  const [varieties, setVarieties] = useState<RiceVariety[]>([]);
+  const list = varieties.filter((variety) =>
+    variety.name.toLowerCase().includes(query.trim().toLowerCase()),
   );
+
+  useEffect(() => {
+    let isMounted = true;
+
+    void planStore
+      .getVarieties()
+      .then((data) => {
+        if (isMounted) setVarieties(data);
+      })
+      .catch((error: unknown) => {
+        if (isMounted) {
+          Alert.alert(
+            "Gagal memuat varietas",
+            error instanceof Error ? error.message : "Terjadi kesalahan.",
+          );
+        }
+      });
+
+    return () => {
+      isMounted = false;
+    };
+  }, []);
 
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
@@ -47,7 +66,7 @@ export default function PlanListPage({ onAddPlan }: PlanListPageProps) {
         <Pressable
           key={v.id}
           style={styles.card}
-          onPress={() => setSelected(v.nama)}
+          onPress={() => setSelected(v)}
           accessibilityRole="button"
         >
           <Image
@@ -55,19 +74,30 @@ export default function PlanListPage({ onAddPlan }: PlanListPageProps) {
             style={styles.leaf}
             resizeMode="contain"
           />
-          <Text style={styles.cardTitle}>{v.nama}</Text>
-          <Text style={styles.cardMeta}>128 hari masa tanam</Text>
-          <Text style={styles.cardDesc}>Desc.</Text>
+          <Text style={styles.cardTitle}>{v.name}</Text>
+          <Text style={styles.cardMeta}>
+            {v.durationDays} hari masa tanam
+          </Text>
+          <Text style={styles.cardDesc}>{v.description}</Text>
         </Pressable>
       ))}
 
       <AddPlanModal
         visible={selected !== null}
-        varietas={selected ?? ""}
+        varietas={selected?.name ?? ""}
         onClose={() => setSelected(null)}
-        onSubmit={(nama) => {
-          setSelected(null);
-          onAddPlan?.(nama);
+        onSubmit={async (name) => {
+          if (!selected) return;
+
+          try {
+            await onAddPlan(name, selected.id);
+            setSelected(null);
+          } catch (error) {
+            Alert.alert(
+              "Gagal membuat plan",
+              error instanceof Error ? error.message : "Terjadi kesalahan.",
+            );
+          }
         }}
       />
     </ScrollView>

@@ -1,58 +1,30 @@
-import { useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { LeafPattern } from "../../../shared/components/common/LeafPattern";
 import { colors } from "../../../shared/constants/colors";
 import { fonts } from "../../../shared/constants/fonts";
 import { goBackOr } from "../../../shared/utils/navigation";
 import { TahapCard } from "../components/TahapCard";
+import type { PlanActivity, RicePhase } from "../../../shared/store/planStore";
 
-// Data dummy sesuai Figma, nanti diganti dari tabel tahap_tanam
-const FASE_SECTIONS = [
-  {
-    id: "pratanam-1",
-    heading: "Fase Pratanam",
-    items: [
-      {
-        id: "1",
-        title: "Penyemaian Benih",
-        desc: "Desc.",
-        date: "12 Oktober 2026",
-      },
-      {
-        id: "2",
-        title: "Penyemaian Benih",
-        desc: "Desc.",
-        date: "12 Oktober 2026",
-      },
-    ],
-  },
-  {
-    id: "pratanam-2",
-    heading: "Fase Pratanam",
-    items: [
-      {
-        id: "3",
-        title: "Penyemaian Benih",
-        desc: "Desc.",
-        date: "12 Oktober 2026",
-      },
-      {
-        id: "4",
-        title: "Penyemaian Benih",
-        desc: "Desc.",
-        date: "12 Oktober 2026",
-      },
-    ],
-  },
-];
+const PHASE_NAMES: Record<RicePhase, string> = {
+  vegetative: "Fase Vegetatif",
+  generative: "Fase Generatif",
+  harvest: "Fase Panen",
+};
 
-export default function FaseDetailPage() {
-  const [done, setDone] = useState<Record<string, boolean>>({});
+interface FaseDetailPageProps {
+  phase: RicePhase;
+  activities: PlanActivity[];
+  loading: boolean;
+  onToggleActivity: (activity: PlanActivity) => void;
+}
 
-  const toggle = (id: string) => {
-    setDone((prev) => ({ ...prev, [id]: !prev[id] }));
-  };
-
+export default function FaseDetailPage({
+  phase,
+  activities,
+  loading,
+  onToggleActivity,
+}: FaseDetailPageProps) {
   const handleBack = () => goBackOr("/laporan");
 
   return (
@@ -75,25 +47,33 @@ export default function FaseDetailPage() {
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
       >
-        {FASE_SECTIONS.map((section) => (
-          <View key={section.id} style={styles.section}>
-            <Text style={styles.sectionTitle}>{section.heading}</Text>
-
-            {section.items.map((item) => (
+        {!loading && (
+          <View style={styles.section}>
+            <Text style={styles.sectionTitle}>{PHASE_NAMES[phase]}</Text>
+            {activities.map((activity) => (
               <TahapCard
-                key={item.id}
-                title={item.title}
-                desc={item.desc}
-                date={item.date}
-                done={!!done[item.id]}
-                onToggle={() => toggle(item.id)}
+                key={activity.id}
+                title={activity.title}
+                desc={activity.description}
+                date={formatDate(activity.scheduledDate)}
+                done={activity.isComplete}
+                onToggle={() => onToggleActivity(activity)}
               />
             ))}
           </View>
-        ))}
+        )}
       </ScrollView>
     </View>
   );
+}
+
+function formatDate(value: string): string {
+  const [year, month, day] = value.split("-").map(Number);
+  return new Date(year, month - 1, day).toLocaleDateString("id-ID", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  });
 }
 
 const styles = StyleSheet.create({

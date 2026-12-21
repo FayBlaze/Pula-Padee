@@ -1,24 +1,108 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
+  ActivityIndicator,
+  Alert,
   Image,
+  Platform,
   Pressable,
   StyleSheet,
   Text,
   TextInput,
   View,
 } from "react-native";
+import * as Google from "expo-auth-session/providers/google";
+import * as WebBrowser from "expo-web-browser";
+import {
+  GoogleAuthProvider,
+  signInWithCredential,
+  signInWithEmailAndPassword,
+} from "firebase/auth";
 import { LeafPattern } from "../../../shared/components/common/LeafPattern";
 import { colors } from "../../../shared/constants/colors";
 import { fonts } from "../../../shared/constants/fonts";
+import { auth, googleWebClientId } from "../../../shared/lib/firebase";
+import { getAuthErrorMessage } from "../auth-error";
+
+WebBrowser.maybeCompleteAuthSession();
 
 interface LoginPageProps {
   onLogin?: () => void;
+  onEmailLogin?: () => void;
   onRegister?: () => void;
 }
 
-export default function LoginPage({ onLogin, onRegister }: LoginPageProps) {
-  const [nama, setNama] = useState("");
+export default function LoginPage({
+  onLogin,
+  onEmailLogin,
+  onRegister,
+}: LoginPageProps) {
+  const [email, setEmail] = useState("");
   const [sandi, setSandi] = useState("");
+  const [loadingLogin, setLoadingLogin] = useState(false);
+  const [loadingGoogle, setLoadingGoogle] = useState(false);
+  const androidClientId = process.env.EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID;
+  const iosClientId = process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID;
+  const googleClientConfigured =
+    Platform.OS === "web" ||
+    (Platform.OS === "android" && Boolean(androidClientId)) ||
+    (Platform.OS === "ios" && Boolean(iosClientId));
+
+  const [request, response, promptAsync] = Google.useIdTokenAuthRequest({
+    webClientId: googleWebClientId,
+    androidClientId,
+    iosClientId,
+    clientId: googleWebClientId,
+  });
+
+  const handleEmailLogin = async () => {
+    const normalizedEmail = email.trim();
+    if (!normalizedEmail || !sandi) {
+      Alert.alert("Login Gagal", "Masukkan email dan sandi.");
+      return;
+    }
+
+    setLoadingLogin(true);
+    try {
+      await signInWithEmailAndPassword(auth, normalizedEmail, sandi);
+      onEmailLogin?.();
+    } catch (error) {
+      Alert.alert("Login Gagal", getAuthErrorMessage(error));
+    } finally {
+      setLoadingLogin(false);
+    }
+  };
+
+  useEffect(() => {
+    if (response?.type === "success") {
+      const handleGoogleSignIn = async () => {
+        setLoadingGoogle(true);
+        try {
+          const idToken = response.params.id_token;
+          if (!idToken) {
+            throw new Error("Token Google tidak ditemukan.");
+          }
+
+          const credential = GoogleAuthProvider.credential(idToken);
+          await signInWithCredential(auth, credential);
+          onLogin?.();
+        } catch (error) {
+          Alert.alert(
+            "Login Gagal",
+            error instanceof Error ? error.message : "Terjadi kesalahan.",
+          );
+        } finally {
+          setLoadingGoogle(false);
+        }
+      };
+
+      void handleGoogleSignIn();
+    } else if (response?.type === "error") {
+      Alert.alert(
+        "Login Gagal",
+        response.error?.message ?? "Autentikasi Google gagal.",
+      );
+    }
+  }, [onLogin, response]);
 
   return (
     <View style={styles.screen}>
@@ -36,11 +120,13 @@ export default function LoginPage({ onLogin, onRegister }: LoginPageProps) {
             resizeMode="contain"
           />
           <TextInput
-            value={nama}
-            onChangeText={setNama}
+            value={email}
+            onChangeText={setEmail}
             placeholder="Masukkan Nama Anda"
             placeholderTextColor={colors.mutedLight}
-            autoCapitalize="words"
+            autoCapitalize="none"
+            autoCorrect={false}
+            keyboardType="email-address"
             style={styles.inputText}
           />
         </View>
@@ -70,10 +156,51 @@ export default function LoginPage({ onLogin, onRegister }: LoginPageProps) {
 
         <Pressable
           style={styles.button}
-          onPress={onLogin}
+          onPress={() => void handleEmailLogin()}
+          disabled={loadingLogin}
           accessibilityRole="button"
+          accessibilityState={{ disabled: loadingLogin }}
         >
           <Text style={styles.buttonText}>LOGIN</Text>
+        </Pressable>
+
+        <Pressable
+          style={[
+            styles.googleButton,
+            (!request || !googleClientConfigured || loadingGoogle) &&
+              styles.googleButtonDisabled,
+          ]}
+          onPress={() => {
+            setLoadingGoogle(true);
+            void promptAsync()
+              .then((result) => {
+                if (result.type !== "success") {
+                  setLoadingGoogle(false);
+                }
+              })
+              .catch((error: unknown) => {
+                setLoadingGoogle(false);
+                Alert.alert(
+                  "Login Gagal",
+                  error instanceof Error ? error.message : "Terjadi kesalahan.",
+                );
+              });
+          }}
+          disabled={!request || !googleClientConfigured || loadingGoogle}
+          accessibilityRole="button"
+          accessibilityState={{
+            disabled: !request || !googleClientConfigured || loadingGoogle,
+          }}
+        >
+          {loadingGoogle ? (
+            <ActivityIndicator color={colors.text} />
+          ) : (
+            <Text style={styles.googleButtonText}>
+              {googleClientConfigured
+                ? "Masuk dengan Google"
+                : "Google belum dikonfigurasi"}
+            </Text>
+          )}
         </Pressable>
       </View>
     </View>
@@ -148,5 +275,19 @@ const styles = StyleSheet.create({
     fontFamily: fonts.medium,
     fontSize: 18,
     color: colors.accent,
+  },
+  googleButton: {
+    height: 50,
+    borderRadius: 12,
+    backgroundColor: colors.background,
+    alignItems: "center",
+    justifyContent: "center",
+    marginTop: 4,
+  },
+  googleButtonDisabled: { opacity: 0.6 },
+  googleButtonText: {
+    fontFamily: fonts.semibold,
+    fontSize: 15,
+    color: colors.text,
   },
 });

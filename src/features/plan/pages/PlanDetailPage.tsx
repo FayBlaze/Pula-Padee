@@ -1,5 +1,4 @@
 import { Ionicons } from "@expo/vector-icons";
-import { useState } from "react";
 import {
   Image,
   Pressable,
@@ -10,138 +9,165 @@ import {
 } from "react-native";
 import { colors } from "../../../shared/constants/colors";
 import { fonts } from "../../../shared/constants/fonts";
-
-// Data dummy, nanti diganti dari database
-const PLAN_DUMMY = {
-  varietas: "Varietas Josjis",
-  hari: "Senin",
-  tanggal: "28 Feb 2027",
-  progress: 29,
-  mulai: "12 Januari 2027",
-  panen: "12 Maret 2027",
-};
+import type { PlanActivity, UserPlan } from "../../../shared/store/planStore";
 
 interface PlanDetailPageProps {
-  // null = belum ada plan (user baru daftar)
-  planName: string | null;
+  plan: UserPlan | null;
+  userName: string;
+  loading: boolean;
   onAddPlan?: () => void;
   onAddSchedule?: () => void;
   onOpenReport?: () => void;
+  onToggleActivity?: (activity: PlanActivity) => void;
 }
 
 export default function PlanDetailPage({
-  planName,
+  plan,
+  userName,
+  loading,
   onAddPlan,
   onAddSchedule,
   onOpenReport,
+  onToggleActivity,
 }: PlanDetailPageProps) {
-  const [done, setDone] = useState(false);
-
   return (
-    <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
-      <Text style={styles.greet}>
-        <Text style={styles.script}>Peu Haba? </Text>
-        <Text style={styles.user}>User</Text>
-      </Text>
+    <View style={styles.screen}>
+      <ScrollView style={styles.scroll} contentContainerStyle={styles.content}>
+        <Text style={styles.greet}>
+          <Text style={styles.script}>Peu Haba? </Text>
+          <Text style={styles.user}>{userName}</Text>
+        </Text>
 
-      {planName === null ? (
-        <Pressable
-          style={styles.emptyCard}
-          onPress={onAddPlan}
-          accessibilityRole="button"
-        >
-          <Ionicons
-            name="add-circle-outline"
-            size={64}
-            color={colors.highlight}
-          />
-          <Text style={styles.emptyText}>Tambah Plan</Text>
-        </Pressable>
-      ) : (
-        <>
+        {loading ? null : plan === null ? (
           <Pressable
-            style={styles.planCard}
-            onPress={onOpenReport}
+            style={styles.emptyCard}
+            onPress={onAddPlan}
             accessibilityRole="button"
           >
-            <Image
-              source={require("../../../../assets/images/home/leaf.png")}
-              style={styles.leaf}
-              resizeMode="contain"
+            <Ionicons
+              name="add-circle-outline"
+              size={64}
+              color={colors.highlight}
             />
-
-            <View style={styles.rowBetween}>
-              <View style={{ flex: 1 }}>
-                <Text style={styles.planName}>{planName}</Text>
-                <Text style={styles.planVar}>{PLAN_DUMMY.varietas}</Text>
-              </View>
-              <View style={{ alignItems: "flex-end" }}>
-                <Text style={styles.day}>{PLAN_DUMMY.hari}</Text>
-                <Text style={styles.date}>{PLAN_DUMMY.tanggal}</Text>
-              </View>
-            </View>
-
-            <View style={styles.progressRow}>
-              <View style={styles.track}>
-                <View
-                  style={[styles.fill, { width: `${PLAN_DUMMY.progress}%` }]}
-                />
-              </View>
-              <Text style={styles.percent}>{PLAN_DUMMY.progress} %</Text>
-            </View>
-
-            <View style={styles.rowBetween}>
-              <View>
-                <Text style={styles.metaLabel}>Mulai Tanam</Text>
-                <Text style={styles.metaValue}>{PLAN_DUMMY.mulai}</Text>
-              </View>
-              <View style={{ alignItems: "flex-end" }}>
-                <Text style={styles.metaLabel}>Perkiraan Panen</Text>
-                <Text style={styles.metaValue}>{PLAN_DUMMY.panen}</Text>
-              </View>
-            </View>
+            <Text style={styles.emptyText}>Tambah Plan</Text>
           </Pressable>
-
-          <Text style={styles.sectionTitle}>Aktivitas</Text>
-
-          <View style={styles.activity}>
-            <View style={{ flex: 1 }}>
-              <Text style={styles.activityTitle}>Tanam Benih</Text>
-              <Text style={styles.activityDate}>12 Januari</Text>
-            </View>
+        ) : (
+          <>
             <Pressable
-              onPress={() => setDone(!done)}
-              style={styles.check}
-              accessibilityRole="checkbox"
-              accessibilityState={{ checked: done }}
+              style={styles.planCard}
+              onPress={onOpenReport}
+              accessibilityRole="button"
             >
-              {done ? (
-                <Ionicons name="checkmark" size={18} color={colors.primary} />
-              ) : null}
-            </Pressable>
-          </View>
+              <Image
+                source={require("../../../../assets/images/home/leaf.png")}
+                style={styles.leaf}
+                resizeMode="contain"
+              />
 
-          <Pressable
-            style={styles.addSchedule}
-            onPress={onAddSchedule}
-            accessibilityRole="button"
-          >
-            <Image
-              source={require("../../../../assets/images/home/plus2.png")}
-              style={styles.addIcon}
-              resizeMode="contain"
-            />
-            <Text style={styles.addText}>Tambah Schedule</Text>
-          </Pressable>
-        </>
-      )}
-    </ScrollView>
+              <View style={styles.rowBetween}>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.planName}>{plan.name}</Text>
+                  <Text style={styles.planVar}>{plan.variety.name}</Text>
+                </View>
+                <View style={{ alignItems: "flex-end" }}>
+                  <Text style={styles.day}>
+                    {new Date().toLocaleDateString("id-ID", {
+                      weekday: "long",
+                    })}
+                  </Text>
+                  <Text style={styles.date}>{formatDate(getLocalDate())}</Text>
+                </View>
+              </View>
+
+              <View style={styles.progressRow}>
+                <View style={styles.track}>
+                  <View
+                    style={[styles.fill, { width: `${plan.progress}%` }]}
+                  />
+                </View>
+                <Text style={styles.percent}>{plan.progress} %</Text>
+              </View>
+
+              <View style={styles.rowBetween}>
+                <View>
+                  <Text style={styles.metaLabel}>Mulai Tanam</Text>
+                  <Text style={styles.metaValue}>
+                    {formatDate(plan.plantingDate, true)}
+                  </Text>
+                </View>
+                <View style={{ alignItems: "flex-end" }}>
+                  <Text style={styles.metaLabel}>Perkiraan Panen</Text>
+                  <Text style={styles.metaValue}>
+                    {formatDate(plan.estimatedHarvestDate, true)}
+                  </Text>
+                </View>
+              </View>
+            </Pressable>
+
+            <Text style={styles.sectionTitle}>Aktivitas</Text>
+
+            {plan.activities.map((activity) => (
+              <View key={activity.id} style={styles.activity}>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.activityTitle}>{activity.title}</Text>
+                  <Text style={styles.activityDate}>
+                    {formatDate(activity.scheduledDate)}
+                  </Text>
+                </View>
+                <Pressable
+                  onPress={() => onToggleActivity?.(activity)}
+                  style={styles.check}
+                  accessibilityRole="checkbox"
+                  accessibilityState={{ checked: activity.isComplete }}
+                >
+                  {activity.isComplete ? (
+                    <Ionicons
+                      name="checkmark"
+                      size={18}
+                      color={colors.primary}
+                    />
+                  ) : null}
+                </Pressable>
+              </View>
+            ))}
+          </>
+        )}
+      </ScrollView>
+
+      {!loading && plan !== null ? (
+        <Pressable
+          style={styles.addActivityButton}
+          onPress={onAddSchedule}
+          accessibilityRole="button"
+          accessibilityLabel="Tambah aktivitas"
+        >
+          <Ionicons name="add" size={30} color={colors.highlight} />
+        </Pressable>
+      ) : null}
+    </View>
   );
+}
+
+function formatDate(value: string, includeYear = false): string {
+  const [year, month, day] = value.split("-").map(Number);
+  return new Date(year, month - 1, day).toLocaleDateString("id-ID", {
+    day: "numeric",
+    month: "long",
+    ...(includeYear ? { year: "numeric" } : {}),
+  });
+}
+
+function getLocalDate(): string {
+  const now = new Date();
+  const month = String(now.getMonth() + 1).padStart(2, "0");
+  const day = String(now.getDate()).padStart(2, "0");
+  return `${now.getFullYear()}-${month}-${day}`;
 }
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
-  content: { padding: 16, gap: 14 },
+  scroll: { flex: 1 },
+  content: { padding: 16, paddingBottom: 92, gap: 14 },
   rowBetween: {
     flexDirection: "row",
     justifyContent: "space-between",
@@ -234,15 +260,20 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  addSchedule: {
-    height: 56,
-    borderRadius: 12,
-    backgroundColor: colors.secondary,
-    flexDirection: "row",
+  addActivityButton: {
+    position: "absolute",
+    right: 18,
+    bottom: 18,
+    width: 58,
+    height: 58,
+    borderRadius: 29,
+    backgroundColor: colors.primary,
     alignItems: "center",
-    paddingHorizontal: 16,
-    gap: 10,
+    justifyContent: "center",
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.25,
+    shadowRadius: 4,
+    elevation: 6,
   },
-  addIcon: { width: 22, height: 22 },
-  addText: { fontFamily: fonts.semibold, fontSize: 16, color: colors.text },
 });
