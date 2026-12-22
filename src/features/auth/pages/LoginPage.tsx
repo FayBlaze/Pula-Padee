@@ -16,6 +16,7 @@ import {
   GoogleAuthProvider,
   signInWithCredential,
   signInWithEmailAndPassword,
+  signInWithPopup,
 } from "firebase/auth";
 import { LeafPattern } from "../../../shared/components/common/LeafPattern";
 import { colors } from "../../../shared/constants/colors";
@@ -53,6 +54,43 @@ export default function LoginPage({
     iosClientId,
     clientId: googleWebClientId,
   });
+  const googleLoginDisabled =
+    !googleClientConfigured ||
+    (Platform.OS !== "web" && !request) ||
+    loadingGoogle;
+
+  const handleGoogleLogin = async () => {
+    if (loadingGoogle) return;
+    setLoadingGoogle(true);
+
+    if (Platform.OS === "web") {
+      try {
+        await signInWithPopup(auth, new GoogleAuthProvider());
+        onLogin?.();
+      } catch (error) {
+        Alert.alert(
+          "Login Gagal",
+          error instanceof Error ? error.message : "Autentikasi Google gagal.",
+        );
+      } finally {
+        setLoadingGoogle(false);
+      }
+      return;
+    }
+
+    try {
+      const result = await promptAsync();
+      if (result.type !== "success") {
+        setLoadingGoogle(false);
+      }
+    } catch (error) {
+      setLoadingGoogle(false);
+      Alert.alert(
+        "Login Gagal",
+        error instanceof Error ? error.message : "Autentikasi Google gagal.",
+      );
+    }
+  };
 
   const handleEmailLogin = async () => {
     const normalizedEmail = email.trim();
@@ -73,6 +111,8 @@ export default function LoginPage({
   };
 
   useEffect(() => {
+    if (Platform.OS === "web") return;
+
     if (response?.type === "success") {
       const handleGoogleSignIn = async () => {
         setLoadingGoogle(true);
@@ -167,30 +207,12 @@ export default function LoginPage({
         <Pressable
           style={[
             styles.googleButton,
-            (!request || !googleClientConfigured || loadingGoogle) &&
-              styles.googleButtonDisabled,
+            googleLoginDisabled && styles.googleButtonDisabled,
           ]}
-          onPress={() => {
-            setLoadingGoogle(true);
-            void promptAsync()
-              .then((result) => {
-                if (result.type !== "success") {
-                  setLoadingGoogle(false);
-                }
-              })
-              .catch((error: unknown) => {
-                setLoadingGoogle(false);
-                Alert.alert(
-                  "Login Gagal",
-                  error instanceof Error ? error.message : "Terjadi kesalahan.",
-                );
-              });
-          }}
-          disabled={!request || !googleClientConfigured || loadingGoogle}
+          onPress={() => void handleGoogleLogin()}
+          disabled={googleLoginDisabled}
           accessibilityRole="button"
-          accessibilityState={{
-            disabled: !request || !googleClientConfigured || loadingGoogle,
-          }}
+          accessibilityState={{ disabled: googleLoginDisabled }}
         >
           {loadingGoogle ? (
             <ActivityIndicator color={colors.text} />
