@@ -3,6 +3,7 @@ import { useCallback, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -10,6 +11,7 @@ import {
   View,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+import { signOut } from "firebase/auth";
 import * as ImagePicker from "expo-image-picker";
 import { Image } from "expo-image";
 import { ImageManipulator, SaveFormat } from "expo-image-manipulator";
@@ -46,6 +48,7 @@ export default function SettingsPage() {
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
   const [avatarLoading, setAvatarLoading] = useState(true);
   const [avatarSaving, setAvatarSaving] = useState(false);
+  const [loggingOut, setLoggingOut] = useState(false);
   const user = auth.currentUser;
   const name =
     user?.displayName?.trim() || user?.email?.split("@")[0] || "Pengguna";
@@ -187,11 +190,53 @@ export default function SettingsPage() {
     router.replace("/");
   };
 
+  const handleLogout = () => {
+    if (loggingOut) return;
+
+    const logout = async () => {
+      setLoggingOut(true);
+      try {
+        await signOut(auth);
+        router.replace("/");
+      } catch (error) {
+        setLoggingOut(false);
+        Alert.alert(
+          "Gagal keluar",
+          error instanceof Error ? error.message : "Terjadi kesalahan.",
+        );
+      }
+    };
+
+    if (Platform.OS === "web") {
+      if (
+        typeof window !== "undefined" &&
+        window.confirm("Keluar dari akun Pula Padee?")
+      ) {
+        void logout();
+      }
+      return;
+    }
+
+    Alert.alert("Keluar akun?", "Kamu perlu login kembali untuk masuk.", [
+      { text: "Batal", style: "cancel" },
+      { text: "Keluar", style: "destructive", onPress: () => void logout() },
+    ]);
+  };
+
   return (
     <View style={styles.screen}>
       <LeafPattern opacity={0.25} />
 
-      <AppHeader title="Pengaturan" onBack={() => goBackOr("/home")} />
+      <AppHeader
+        title="Pengaturan"
+        onBack={() => goBackOr("/home")}
+        rightAction={{
+          icon: "log-out-outline",
+          label: "Keluar dari akun",
+          onPress: handleLogout,
+          disabled: loggingOut,
+        }}
+      />
 
       <ScrollView
         contentContainerStyle={styles.content}

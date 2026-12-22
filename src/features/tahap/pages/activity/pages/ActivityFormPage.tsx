@@ -12,7 +12,10 @@ import {
 import { LeafPattern } from "../../../../../shared/components/common/LeafPattern";
 import { colors } from "../../../../../shared/constants/colors";
 import { fonts } from "../../../../../shared/constants/fonts";
-import { planStore } from "../../../../../shared/store/planStore";
+import {
+  isValidDateOnly,
+  planStore,
+} from "../../../../../shared/store/planStore";
 
 interface ActivityFormPageProps {
   onSubmit?: () => void;
@@ -20,6 +23,7 @@ interface ActivityFormPageProps {
 
 export default function ActivityFormPage({ onSubmit }: ActivityFormPageProps) {
   const [judul, setJudul] = useState("");
+  const [tanggal, setTanggal] = useState(getLocalDate());
   const [notes, setNotes] = useState("");
   const [saving, setSaving] = useState(false);
 
@@ -29,9 +33,17 @@ export default function ActivityFormPage({ onSubmit }: ActivityFormPageProps) {
       return;
     }
 
+    if (!isValidDateOnly(tanggal.trim())) {
+      Alert.alert(
+        "Tanggal tidak valid",
+        "Masukkan tanggal yang benar dengan format YYYY-MM-DD.",
+      );
+      return;
+    }
+
     setSaving(true);
     try {
-      await planStore.addUserActivity(judul, notes);
+      await planStore.addUserActivity(judul, notes, tanggal);
       onSubmit?.();
     } catch (error) {
       Alert.alert(
@@ -63,8 +75,19 @@ export default function ActivityFormPage({ onSubmit }: ActivityFormPageProps) {
             style={styles.icon}
             resizeMode="contain"
           />
-          <Text style={styles.fieldLabel}>Tanggal aktivitas</Text>
-          <Text style={styles.dateValue}>Hari ini</Text>
+          <View style={styles.dateContent}>
+            <Text style={styles.fieldLabel}>Tanggal aktivitas</Text>
+            <TextInput
+              value={tanggal}
+              onChangeText={setTanggal}
+              placeholder="YYYY-MM-DD"
+              placeholderTextColor={colors.primary}
+              maxLength={10}
+              autoCapitalize="none"
+              accessibilityLabel="Tanggal aktivitas, format YYYY-MM-DD"
+              style={styles.dateInput}
+            />
+          </View>
         </View>
 
         <View style={styles.notesBox}>
@@ -125,18 +148,19 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 12,
-    height: 56,
+    minHeight: 72,
     paddingHorizontal: 14,
     borderRadius: 12,
     backgroundColor: colors.secondary,
   },
+  dateContent: { flex: 1, gap: 3 },
   fieldRow: { flexDirection: "row", alignItems: "center", gap: 12 },
   fieldLabel: { fontFamily: fonts.semibold, fontSize: 18, color: colors.text },
-  dateValue: {
-    marginLeft: "auto",
+  dateInput: {
     fontFamily: fonts.medium,
     fontSize: 15,
     color: colors.text,
+    paddingVertical: 2,
   },
   notesBox: {
     backgroundColor: colors.secondary,
@@ -172,3 +196,10 @@ const styles = StyleSheet.create({
     letterSpacing: 0.5,
   },
 });
+
+function getLocalDate(): string {
+  const now = new Date();
+  const month = String(now.getMonth() + 1).padStart(2, "0");
+  const day = String(now.getDate()).padStart(2, "0");
+  return `${now.getFullYear()}-${month}-${day}`;
+}

@@ -19,6 +19,8 @@ interface PlanDetailPageProps {
   onAddSchedule?: () => void;
   onOpenReport?: () => void;
   onToggleActivity?: (activity: PlanActivity) => void;
+  onDeleteActivity?: (activity: PlanActivity) => void;
+  onDeletePlan?: () => void;
 }
 
 export default function PlanDetailPage({
@@ -29,6 +31,8 @@ export default function PlanDetailPage({
   onAddSchedule,
   onOpenReport,
   onToggleActivity,
+  onDeleteActivity,
+  onDeletePlan,
 }: PlanDetailPageProps) {
   return (
     <View style={styles.screen}>
@@ -104,7 +108,24 @@ export default function PlanDetailPage({
               </View>
             </Pressable>
 
-            <Text style={styles.sectionTitle}>Aktivitas</Text>
+            <View style={styles.sectionHeader}>
+              <Text style={styles.sectionTitle}>Aktivitas</Text>
+              {onDeletePlan ? (
+                <Pressable
+                  onPress={onDeletePlan}
+                  style={styles.deletePlanButton}
+                  accessibilityRole="button"
+                  accessibilityLabel="Hapus plan"
+                >
+                  <Ionicons
+                    name="trash-outline"
+                    size={17}
+                    color={colors.danger}
+                  />
+                  <Text style={styles.deletePlanText}>Hapus plan</Text>
+                </Pressable>
+              ) : null}
+            </View>
 
             {plan.activities.map((activity) => (
               <View key={activity.id} style={styles.activity}>
@@ -114,20 +135,39 @@ export default function PlanDetailPage({
                     {formatDate(activity.scheduledDate)}
                   </Text>
                 </View>
-                <Pressable
-                  onPress={() => onToggleActivity?.(activity)}
-                  style={styles.check}
-                  accessibilityRole="checkbox"
-                  accessibilityState={{ checked: activity.isComplete }}
-                >
-                  {activity.isComplete ? (
-                    <Ionicons
-                      name="checkmark"
-                      size={18}
-                      color={colors.primary}
-                    />
+                <View style={styles.activityActions}>
+                  <Pressable
+                    onPress={() => onToggleActivity?.(activity)}
+                    style={styles.check}
+                    accessibilityRole="checkbox"
+                    accessibilityState={{ checked: activity.isComplete }}
+                  >
+                    {activity.isComplete ? (
+                      <Ionicons
+                        name="checkmark"
+                        size={18}
+                        color={colors.primary}
+                      />
+                    ) : null}
+                  </Pressable>
+                  {activity.phase === "custom" &&
+                  !activity.isSeeded &&
+                  activity.templateId === null ? (
+                    <Pressable
+                      onPress={() => onDeleteActivity?.(activity)}
+                      style={styles.deleteActivityButton}
+                      accessibilityRole="button"
+                      accessibilityLabel={`Hapus aktivitas ${activity.title}`}
+                      hitSlop={6}
+                    >
+                      <Ionicons
+                        name="trash-outline"
+                        size={19}
+                        color={colors.danger}
+                      />
+                    </Pressable>
                   ) : null}
-                </Pressable>
+                </View>
               </View>
             ))}
           </>
@@ -235,7 +275,24 @@ const styles = StyleSheet.create({
     fontFamily: fonts.medium,
     fontSize: 24,
     color: colors.text,
+  },
+  sectionHeader: {
     marginTop: 4,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+  deletePlanButton: {
+    minHeight: 36,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5,
+    paddingHorizontal: 8,
+  },
+  deletePlanText: {
+    fontFamily: fonts.semibold,
+    fontSize: 13,
+    color: colors.danger,
   },
   activity: {
     backgroundColor: colors.secondary,
@@ -252,11 +309,18 @@ const styles = StyleSheet.create({
     color: colors.background,
     marginTop: 2,
   },
+  activityActions: { flexDirection: "row", alignItems: "center", gap: 8 },
   check: {
     width: 28,
     height: 28,
     borderRadius: 6,
     backgroundColor: colors.background,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  deleteActivityButton: {
+    width: 32,
+    height: 36,
     alignItems: "center",
     justifyContent: "center",
   },

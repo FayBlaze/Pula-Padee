@@ -1,6 +1,6 @@
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
-import { Alert, View } from "react-native";
+import { Alert, Platform, View } from "react-native";
 import PlanDetailPage from "../features/plan/pages/PlanDetailPage";
 import { AppHeader } from "../shared/components/layout/AppHeader";
 import { BottomNav, NavKey } from "../shared/components/layout/BottomNav";
@@ -57,6 +57,46 @@ export default function HomeRoute() {
     }
   };
 
+  const handleDeleteActivity = (activity: PlanActivity) => {
+    confirmDestructiveAction(
+      "Hapus aktivitas?",
+      `Aktivitas "${activity.title}" akan dihapus permanen.`,
+      () => {
+        void (async () => {
+          try {
+            await planStore.deleteUserActivity(activity.id);
+            setPlan(await planStore.getActivePlan());
+          } catch (error) {
+            Alert.alert(
+              "Gagal menghapus aktivitas",
+              error instanceof Error ? error.message : "Terjadi kesalahan.",
+            );
+          }
+        })();
+      },
+    );
+  };
+
+  const handleDeletePlan = () => {
+    confirmDestructiveAction(
+      "Hapus plan?",
+      "Plan dan seluruh aktivitas di dalamnya akan dihapus permanen.",
+      () => {
+        void (async () => {
+          try {
+            await planStore.deleteActivePlan();
+            setPlan(null);
+          } catch (error) {
+            Alert.alert(
+              "Gagal menghapus plan",
+              error instanceof Error ? error.message : "Terjadi kesalahan.",
+            );
+          }
+        })();
+      },
+    );
+  };
+
   return (
     <View style={{ flex: 1 }}>
       <AppHeader title="Pula Padee" />
@@ -73,9 +113,29 @@ export default function HomeRoute() {
           onAddSchedule={() => router.navigate("/aktivitas")}
           onOpenReport={() => router.navigate("/laporan")}
           onToggleActivity={(activity) => void handleToggleActivity(activity)}
+          onDeleteActivity={handleDeleteActivity}
+          onDeletePlan={handleDeletePlan}
         />
       </View>
       <BottomNav active="home" onNavigate={handleNavigate} />
     </View>
   );
+}
+
+function confirmDestructiveAction(
+  title: string,
+  message: string,
+  onConfirm: () => void,
+) {
+  if (Platform.OS === "web") {
+    if (typeof window !== "undefined" && window.confirm(`${title}\n\n${message}`)) {
+      onConfirm();
+    }
+    return;
+  }
+
+  Alert.alert(title, message, [
+    { text: "Batal", style: "cancel" },
+    { text: "Hapus", style: "destructive", onPress: onConfirm },
+  ]);
 }

@@ -62,6 +62,18 @@ function getLocalDate(): string {
   return `${now.getFullYear()}-${month}-${day}`;
 }
 
+export function isValidDateOnly(value: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value) || value.startsWith("0000")) {
+    return false;
+  }
+
+  const date = new Date(`${value}T00:00:00.000Z`);
+  return (
+    Number.isFinite(date.getTime()) &&
+    date.toISOString().slice(0, 10) === value
+  );
+}
+
 function getActivityPhase(value: string): ActivityPhase {
   if (
     value === "vegetative" ||
@@ -232,10 +244,62 @@ export const planStore = {
     if (error) throw error;
   },
 
-  async addUserActivity(title: string, notes: string): Promise<void> {
+  async deleteUserActivity(activityId: string): Promise<void> {
+    const ownerId = requireOwnerId();
+    const supabase = getSupabaseClient();
+    const { data: plan, error: planError } = await supabase
+      .from("plans")
+      .select("id")
+      .eq("owner_id", ownerId)
+      .eq("is_active", true)
+      .maybeSingle();
+
+    if (planError) throw planError;
+    if (!plan) throw new Error("Plan aktif tidak ditemukan.");
+
+    const { data, error } = await supabase
+      .from("plan_activities")
+      .delete()
+      .eq("id", activityId)
+      .eq("plan_id", plan.id)
+      .eq("is_seeded", false)
+      .eq("phase", "custom")
+      .is("template_id", null)
+      .select("id")
+      .maybeSingle();
+
+    if (error) throw error;
+    if (!data) {
+      throw new Error("Hanya aktivitas tambahan yang dapat dihapus.");
+    }
+  },
+
+  async deleteActivePlan(): Promise<void> {
+    const ownerId = requireOwnerId();
+    const { data, error } = await getSupabaseClient()
+      .from("plans")
+      .delete()
+      .eq("owner_id", ownerId)
+      .eq("is_active", true)
+      .select("id")
+      .maybeSingle();
+
+    if (error) throw error;
+    if (!data) throw new Error("Plan aktif tidak ditemukan.");
+  },
+
+  async addUserActivity(
+    title: string,
+    notes: string,
+    scheduledDate: string,
+  ): Promise<void> {
     const ownerId = requireOwnerId();
     const trimmedTitle = title.trim();
     if (!trimmedTitle) throw new Error("Judul aktivitas wajib diisi.");
+    const trimmedDate = scheduledDate.trim();
+    if (!isValidDateOnly(trimmedDate)) {
+      throw new Error("Tanggal harus valid dengan format YYYY-MM-DD.");
+    }
 
     const supabase = getSupabaseClient();
     const { data: plan, error: planError } = await supabase
@@ -256,7 +320,7 @@ export const planStore = {
       title: trimmedTitle,
       description: trimmedNotes,
       notes: trimmedNotes,
-      scheduled_date: getLocalDate(),
+      scheduled_date: trimmedDate,
     });
 
     if (error) throw error;

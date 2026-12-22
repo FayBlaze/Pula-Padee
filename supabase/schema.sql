@@ -126,6 +126,7 @@ revoke all on public.rice_varieties, public.activity_templates, public.plans, pu
   from public, anon, authenticated;
 grant select on public.rice_varieties, public.activity_templates to anon, authenticated;
 grant select on public.plans, public.plan_activities to anon, authenticated;
+grant delete on public.plans, public.plan_activities to anon, authenticated;
 -- Firebase JWTs default to anon unless a server-side custom role claim is configured.
 -- Limit client inserts/updates so users cannot mark custom activities as seeded.
 grant insert (plan_id, phase, sort_order, title, description, notes, scheduled_date)
@@ -156,6 +157,13 @@ drop policy if exists "Firebase users can create their plans" on public.plans;
 drop policy if exists "Firebase users can update their plans" on public.plans;
 
 drop policy if exists "Firebase users can delete their plans" on public.plans;
+create policy "Firebase users can delete their plans"
+  on public.plans for delete to anon, authenticated
+  using (
+    owner_id = (select auth.jwt()->>'sub')
+    and (select auth.jwt()->>'iss') = 'https://securetoken.google.com/kopi-supabase'
+    and (select auth.jwt()->>'aud') = 'kopi-supabase'
+  );
 
 drop policy if exists "Firebase users can read their plan activities" on public.plan_activities;
 create policy "Firebase users can read their plan activities"
@@ -214,6 +222,21 @@ create policy "Firebase users can update their plan activities"
   );
 
 drop policy if exists "Firebase users can delete their plan activities" on public.plan_activities;
+create policy "Firebase users can delete their custom plan activities"
+  on public.plan_activities for delete to anon, authenticated
+  using (
+    not is_seeded
+    and template_id is null
+    and phase = 'custom'
+    and exists (
+      select 1
+      from public.plans p
+      where p.id = plan_activities.plan_id
+        and p.owner_id = (select auth.jwt()->>'sub')
+    )
+    and (select auth.jwt()->>'iss') = 'https://securetoken.google.com/kopi-supabase'
+    and (select auth.jwt()->>'aud') = 'kopi-supabase'
+  );
 
 create or replace function public.create_plan_with_activities(
   p_name text,
