@@ -50,6 +50,34 @@ create table if not exists public.plan_activities (
   check (is_completed = (completed_at is not null))
 );
 
+create or replace function public.prevent_seeded_plan_activity_edits()
+returns trigger
+language plpgsql
+set search_path = ''
+as $$
+begin
+  if old.is_seeded and (
+    new.title is distinct from old.title
+    or new.description is distinct from old.description
+    or new.notes is distinct from old.notes
+    or new.scheduled_date is distinct from old.scheduled_date
+  ) then
+    raise exception 'Aktivitas bawaan plan tidak dapat diedit.'
+      using errcode = '42501';
+  end if;
+
+  return new;
+end;
+$$;
+
+drop trigger if exists prevent_seeded_plan_activity_edits
+  on public.plan_activities;
+create trigger prevent_seeded_plan_activity_edits
+  before update of title, description, notes, scheduled_date
+  on public.plan_activities
+  for each row
+  execute function public.prevent_seeded_plan_activity_edits();
+
 insert into public.rice_varieties (id, name, description, duration_days)
 values
   ('inpari_32_hdb', 'Inpari 32 HDB', 'Tahan terhadap penyakit Hawar Daun Bakteri (HDB) ras III, umur tanaman sekitar 120 hari, potensi hasil tinggi.', 120),
@@ -132,6 +160,8 @@ grant delete on public.plans, public.plan_activities to anon, authenticated;
 grant insert (plan_id, phase, sort_order, title, description, notes, scheduled_date)
   on public.plan_activities to anon, authenticated;
 grant update (is_completed, completed_at)
+  on public.plan_activities to anon, authenticated;
+grant update (title, description, notes, scheduled_date)
   on public.plan_activities to anon, authenticated;
 
 drop policy if exists "Public can read rice varieties" on public.rice_varieties;

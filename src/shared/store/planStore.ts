@@ -274,6 +274,55 @@ export const planStore = {
     }
   },
 
+  async updateUserActivity(
+    activityId: string,
+    title: string,
+    notes: string,
+    scheduledDate: string,
+  ): Promise<void> {
+    const ownerId = requireOwnerId();
+    const trimmedTitle = title.trim();
+    const trimmedNotes = notes.trim();
+    const trimmedDate = scheduledDate.trim();
+
+    if (!trimmedTitle) throw new Error("Judul aktivitas wajib diisi.");
+    if (!isValidDateOnly(trimmedDate)) {
+      throw new Error("Tanggal harus valid dengan format YYYY-MM-DD.");
+    }
+
+    const supabase = getSupabaseClient();
+    const { data: plan, error: planError } = await supabase
+      .from("plans")
+      .select("id")
+      .eq("owner_id", ownerId)
+      .eq("is_active", true)
+      .maybeSingle();
+
+    if (planError) throw planError;
+    if (!plan) throw new Error("Plan aktif tidak ditemukan.");
+
+    const { data, error } = await supabase
+      .from("plan_activities")
+      .update({
+        title: trimmedTitle,
+        description: trimmedNotes,
+        notes: trimmedNotes,
+        scheduled_date: trimmedDate,
+      })
+      .eq("id", activityId)
+      .eq("plan_id", plan.id)
+      .eq("is_seeded", false)
+      .eq("phase", "custom")
+      .is("template_id", null)
+      .select("id")
+      .maybeSingle();
+
+    if (error) throw error;
+    if (!data) {
+      throw new Error("Hanya aktivitas tambahan yang dapat diedit.");
+    }
+  },
+
   async deleteActivePlan(): Promise<void> {
     const ownerId = requireOwnerId();
     const { data, error } = await getSupabaseClient()

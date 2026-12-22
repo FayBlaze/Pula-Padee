@@ -1,15 +1,23 @@
+import { useState } from "react";
 import { Ionicons } from "@expo/vector-icons";
 import {
+  ActivityIndicator,
+  Alert,
   Image,
   Pressable,
   ScrollView,
   StyleSheet,
   Text,
+  TextInput,
   View,
 } from "react-native";
 import { colors } from "../../../shared/constants/colors";
 import { fonts } from "../../../shared/constants/fonts";
-import type { PlanActivity, UserPlan } from "../../../shared/store/planStore";
+import {
+  isValidDateOnly,
+  type PlanActivity,
+  type UserPlan,
+} from "../../../shared/store/planStore";
 
 interface PlanDetailPageProps {
   plan: UserPlan | null;
@@ -20,6 +28,10 @@ interface PlanDetailPageProps {
   onOpenReport?: () => void;
   onToggleActivity?: (activity: PlanActivity) => void;
   onDeleteActivity?: (activity: PlanActivity) => void;
+  onEditActivity?: (
+    activity: PlanActivity,
+    changes: { title: string; notes: string; scheduledDate: string },
+  ) => Promise<void>;
   onDeletePlan?: () => void;
 }
 
@@ -32,8 +44,56 @@ export default function PlanDetailPage({
   onOpenReport,
   onToggleActivity,
   onDeleteActivity,
+  onEditActivity,
   onDeletePlan,
 }: PlanDetailPageProps) {
+  const [editingActivityId, setEditingActivityId] = useState<string | null>(
+    null,
+  );
+  const [editTitle, setEditTitle] = useState("");
+  const [editDate, setEditDate] = useState("");
+  const [editNotes, setEditNotes] = useState("");
+  const [savingEdit, setSavingEdit] = useState(false);
+
+  const startEditing = (activity: PlanActivity) => {
+    setEditingActivityId(activity.id);
+    setEditTitle(activity.title);
+    setEditDate(activity.scheduledDate);
+    setEditNotes(activity.notes);
+  };
+
+  const saveEdit = async (activity: PlanActivity) => {
+    if (!onEditActivity || savingEdit) return;
+    if (!editTitle.trim()) {
+      Alert.alert("Judul aktivitas kosong", "Masukkan judul aktivitas.");
+      return;
+    }
+    if (!isValidDateOnly(editDate.trim())) {
+      Alert.alert(
+        "Tanggal tidak valid",
+        "Masukkan tanggal yang benar dengan format YYYY-MM-DD.",
+      );
+      return;
+    }
+
+    setSavingEdit(true);
+    try {
+      await onEditActivity(activity, {
+        title: editTitle,
+        notes: editNotes,
+        scheduledDate: editDate,
+      });
+      setEditingActivityId(null);
+    } catch (error) {
+      Alert.alert(
+        "Gagal mengedit aktivitas",
+        error instanceof Error ? error.message : "Terjadi kesalahan.",
+      );
+    } finally {
+      setSavingEdit(false);
+    }
+  };
+
   return (
     <View style={styles.screen}>
       <ScrollView style={styles.scroll} contentContainerStyle={styles.content}>
@@ -127,49 +187,167 @@ export default function PlanDetailPage({
               ) : null}
             </View>
 
-            {plan.activities.map((activity) => (
-              <View key={activity.id} style={styles.activity}>
-                <View style={{ flex: 1 }}>
-                  <Text style={styles.activityTitle}>{activity.title}</Text>
-                  <Text style={styles.activityDate}>
-                    {formatDate(activity.scheduledDate)}
-                  </Text>
-                </View>
-                <View style={styles.activityActions}>
-                  <Pressable
-                    onPress={() => onToggleActivity?.(activity)}
-                    style={styles.check}
-                    accessibilityRole="checkbox"
-                    accessibilityState={{ checked: activity.isComplete }}
-                  >
-                    {activity.isComplete ? (
-                      <Ionicons
-                        name="checkmark"
-                        size={18}
-                        color={colors.primary}
-                      />
+            {plan.activities.map((activity) => {
+              const isUserAddedActivity =
+                activity.phase === "custom" &&
+                !activity.isSeeded &&
+                activity.templateId === null;
+              const isEditing = editingActivityId === activity.id;
+
+              return (
+                <View
+                  key={activity.id}
+                  style={[
+                    styles.activity,
+                    isUserAddedActivity && styles.customActivity,
+                  ]}
+                >
+                  <View style={styles.activityBody}>
+                    {isEditing ? (
+                      <>
+                        <TextInput
+                          value={editTitle}
+                          onChangeText={setEditTitle}
+                          placeholder="Judul aktivitas"
+                          placeholderTextColor={colors.mutedLight}
+                          accessibilityLabel="Judul aktivitas"
+                          style={[styles.editInput, styles.editTitle]}
+                        />
+                        <TextInput
+                          value={editDate}
+                          onChangeText={setEditDate}
+                          placeholder="YYYY-MM-DD"
+                          placeholderTextColor={colors.mutedLight}
+                          maxLength={10}
+                          accessibilityLabel="Tanggal aktivitas, format YYYY-MM-DD"
+                          style={styles.editInput}
+                        />
+                        <TextInput
+                          value={editNotes}
+                          onChangeText={setEditNotes}
+                          placeholder="Catatan"
+                          placeholderTextColor={colors.mutedLight}
+                          multiline
+                          textAlignVertical="top"
+                          accessibilityLabel="Catatan aktivitas"
+                          style={[styles.editInput, styles.editNotes]}
+                        />
+                      </>
+                    ) : (
+                      <>
+                        <Text
+                          style={[
+                            styles.activityTitle,
+                            isUserAddedActivity && styles.customActivityText,
+                          ]}
+                        >
+                          {activity.title}
+                        </Text>
+                        <Text
+                          style={[
+                            styles.activityDate,
+                            isUserAddedActivity && styles.customActivityDate,
+                          ]}
+                        >
+                          {formatDate(activity.scheduledDate)}
+                        </Text>
+                      </>
+                    )}
+                  </View>
+                  <View style={styles.activityActions}>
+                    {isUserAddedActivity ? (
+                      <View style={styles.topActions}>
+                        {isEditing ? (
+                          <>
+                            <Pressable
+                              onPress={() => setEditingActivityId(null)}
+                              disabled={savingEdit}
+                              style={styles.actionButton}
+                              accessibilityRole="button"
+                              accessibilityLabel="Batal mengedit aktivitas"
+                            >
+                              <Ionicons
+                                name="close-outline"
+                                size={21}
+                                color={colors.background}
+                              />
+                            </Pressable>
+                            {savingEdit ? (
+                              <ActivityIndicator
+                                size="small"
+                                color={colors.background}
+                              />
+                            ) : (
+                              <Pressable
+                                onPress={() => void saveEdit(activity)}
+                                style={styles.actionButton}
+                                accessibilityRole="button"
+                                accessibilityLabel="Simpan perubahan aktivitas"
+                              >
+                                <Ionicons
+                                  name="checkmark-outline"
+                                  size={21}
+                                  color={colors.background}
+                                />
+                              </Pressable>
+                            )}
+                          </>
+                        ) : (
+                          <>
+                            {onEditActivity ? (
+                              <Pressable
+                                onPress={() => startEditing(activity)}
+                                style={styles.actionButton}
+                                accessibilityRole="button"
+                                accessibilityLabel={`Edit aktivitas ${activity.title}`}
+                              >
+                                <Ionicons
+                                  name="create-outline"
+                                  size={19}
+                                  color={colors.background}
+                                />
+                              </Pressable>
+                            ) : null}
+                            {onDeleteActivity ? (
+                              <Pressable
+                                onPress={() => onDeleteActivity(activity)}
+                                style={styles.actionButton}
+                                accessibilityRole="button"
+                                accessibilityLabel={`Hapus aktivitas ${activity.title}`}
+                              >
+                                <Ionicons
+                                  name="trash-outline"
+                                  size={18}
+                                  color={colors.background}
+                                />
+                              </Pressable>
+                            ) : null}
+                          </>
+                        )}
+                      </View>
                     ) : null}
-                  </Pressable>
-                  {activity.phase === "custom" &&
-                  !activity.isSeeded &&
-                  activity.templateId === null ? (
                     <Pressable
-                      onPress={() => onDeleteActivity?.(activity)}
-                      style={styles.deleteActivityButton}
-                      accessibilityRole="button"
-                      accessibilityLabel={`Hapus aktivitas ${activity.title}`}
-                      hitSlop={6}
+                      onPress={() => onToggleActivity?.(activity)}
+                      disabled={isEditing}
+                      style={[styles.check, isEditing && styles.disabledCheck]}
+                      accessibilityRole="checkbox"
+                      accessibilityState={{
+                        checked: activity.isComplete,
+                        disabled: isEditing,
+                      }}
                     >
-                      <Ionicons
-                        name="trash-outline"
-                        size={19}
-                        color={colors.danger}
-                      />
+                      {activity.isComplete ? (
+                        <Ionicons
+                          name="checkmark"
+                          size={18}
+                          color={colors.primary}
+                        />
+                      ) : null}
                     </Pressable>
-                  ) : null}
+                  </View>
                 </View>
-              </View>
-            ))}
+              );
+            })}
           </>
         )}
       </ScrollView>
@@ -302,14 +480,47 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 12,
   },
+  customActivity: { backgroundColor: colors.primary },
+  activityBody: { flex: 1, gap: 5 },
   activityTitle: { fontFamily: fonts.bold, fontSize: 18, color: colors.text },
+  customActivityText: { color: colors.background },
   activityDate: {
     fontFamily: fonts.semibold,
     fontSize: 14,
     color: colors.background,
     marginTop: 2,
   },
-  activityActions: { flexDirection: "row", alignItems: "center", gap: 8 },
+  customActivityDate: { color: colors.highlight },
+  editInput: {
+    minHeight: 36,
+    borderRadius: 6,
+    paddingHorizontal: 8,
+    paddingVertical: 6,
+    backgroundColor: colors.background,
+    fontFamily: fonts.medium,
+    fontSize: 14,
+    color: colors.text,
+  },
+  editTitle: { fontFamily: fonts.bold, fontSize: 16 },
+  editNotes: { minHeight: 60 },
+  activityActions: {
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 8,
+  },
+  topActions: {
+    minHeight: 32,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "flex-end",
+    gap: 2,
+  },
+  actionButton: {
+    width: 30,
+    height: 32,
+    alignItems: "center",
+    justifyContent: "center",
+  },
   check: {
     width: 28,
     height: 28,
@@ -318,6 +529,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
+  disabledCheck: { opacity: 0.6 },
   deleteActivityButton: {
     width: 32,
     height: 36,

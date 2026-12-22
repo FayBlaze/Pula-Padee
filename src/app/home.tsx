@@ -97,6 +97,19 @@ export default function HomeRoute() {
     );
   };
 
+  const handleEditActivity = async (
+    activity: PlanActivity,
+    changes: { title: string; notes: string; scheduledDate: string },
+  ) => {
+    await planStore.updateUserActivity(
+      activity.id,
+      changes.title,
+      changes.notes,
+      changes.scheduledDate,
+    );
+    setPlan(await planStore.getActivePlan());
+  };
+
   return (
     <View style={{ flex: 1 }}>
       <AppHeader title="Pula Padee" />
@@ -114,6 +127,7 @@ export default function HomeRoute() {
           onOpenReport={() => router.navigate("/laporan")}
           onToggleActivity={(activity) => void handleToggleActivity(activity)}
           onDeleteActivity={handleDeleteActivity}
+          onEditActivity={handleEditActivity}
           onDeletePlan={handleDeletePlan}
         />
       </View>
